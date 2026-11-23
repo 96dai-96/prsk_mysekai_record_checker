@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全735曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全736曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38315,6 +38315,40 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "rin"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_736",
+    "title": "ジグソーパズル",
+    "reading": "じぐそーぱずる",
+    "unit": "virtual_singer",
+    "releaseDate": "2026-11-23",
+    "defaultOrder": 736,
+    "defaultSort": 10272,
+    "jacketUrl": "/assets/jackets/e033de74db2187a1.jpg",
+    "jacketUrlVs": "/assets/jackets/e033de74db2187a1.jpg",
+    "jacketUrlSekai": "/assets/jackets/e033de74db2187a1.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "len"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_736_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "len"
         ]
       }
     ],

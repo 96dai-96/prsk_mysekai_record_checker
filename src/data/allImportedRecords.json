@@ -36816,5 +36816,35 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%AC%E3%82%B0%E3%83%AB%E3%82%B9%EF%BC%88REMIX%EF%BC%89&src=%E3%83%AC%E3%82%B0%E3%83%AB%E3%82%B9%EF%BC%88REMIX%EF%BC%89.jpg"
+  },
+  {
+    "no": 736,
+    "defaultSort": 10272,
+    "category": "既",
+    "title": "ジグソーパズル",
+    "unitRaw": "0_VS",
+    "unitId": "virtual_singer",
+    "unitName": "バーチャル・シンガー",
+    "releaseDate": "2026/11/23",
+    "detailUrl": "https://pjsekai.com/?273e6a6797",
+    "vocalTracks": [
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "鏡音レン"
+        ],
+        "singers": [
+          "len"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%B8%E3%82%B0%E3%82%BD%E3%83%BC%E3%83%91%E3%82%BA%E3%83%AB&src=%E3%82%B8%E3%82%B0%E3%82%BD%E3%83%BC%E3%83%91%E3%82%BA%E3%83%AB.jpg"
   }
 ]

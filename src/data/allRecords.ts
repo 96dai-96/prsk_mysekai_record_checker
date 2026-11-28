@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全736曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全737曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38349,6 +38349,57 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "len"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_737",
+    "title": "再会",
+    "reading": "再会",
+    "unit": "leo_need",
+    "releaseDate": "2026-11-27",
+    "defaultOrder": 737,
+    "defaultSort": 11050,
+    "jacketUrl": "/assets/jackets/d9d1dec8d0f290a0.jpg",
+    "jacketUrlVs": "/assets/jackets/d9d1dec8d0f290a0.jpg",
+    "jacketUrlSekai": "/assets/jackets/d9d1dec8d0f290a0.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "luka",
+      "ichika",
+      "saki",
+      "honami",
+      "shiho",
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_737_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "luka",
+          "ichika",
+          "saki",
+          "honami",
+          "shiho"
+        ]
+      },
+      {
+        "id": "rec_737_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
         ]
       }
     ],

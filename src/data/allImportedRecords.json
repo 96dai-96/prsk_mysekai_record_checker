@@ -36846,5 +36846,53 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%B8%E3%82%B0%E3%82%BD%E3%83%BC%E3%83%91%E3%82%BA%E3%83%AB&src=%E3%82%B8%E3%82%B0%E3%82%BD%E3%83%BC%E3%83%91%E3%82%BA%E3%83%AB.jpg"
+  },
+  {
+    "no": 737,
+    "defaultSort": 11050,
+    "category": "既",
+    "title": "再会",
+    "unitRaw": "1_L/n",
+    "unitId": "leo_need",
+    "unitName": "Leo/need",
+    "releaseDate": "2026/11/27",
+    "detailUrl": "https://pjsekai.com/?1d8be3f496",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "巡音ルカ",
+          "星乃一歌",
+          "天馬咲希",
+          "望月穂波",
+          "日野森志歩"
+        ],
+        "singers": [
+          "luka",
+          "ichika",
+          "saki",
+          "honami",
+          "shiho"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E5%86%8D%E4%BC%9A&src=%E5%86%8D%E4%BC%9A.jpg"
   }
 ]

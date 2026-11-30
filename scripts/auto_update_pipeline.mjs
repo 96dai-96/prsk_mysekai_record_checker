@@ -193,17 +193,18 @@ async function main() {
 
   // 5-1. 新曲追加フォーマット
   if (addedSongs.length > 0) {
-    const titles = addedSongs.map((s) => `「${s.title}」`).join('');
+    const songEntries = addedSongs.map((s) => `「${s.title}」`);
     changelogItems.push({
       category: 'new_song',
       label: '新曲追加',
-      text: `${titles} を追加しました`,
+      text: `${songEntries.join('')} を追加しました`,
+      ...(songEntries.length >= 2 ? { entries: songEntries } : {}),
     });
   }
 
   // 5-2. 歌唱ver.追加の分類（アナザーボーカル / コネクトライブ / その他）
   const anotherVocalParts = [];
-  const connectLiveTitles = [];
+  const connectLiveParts = [];
   const otherVocalParts = [];
 
   for (const v of addedVocals) {
@@ -223,7 +224,12 @@ async function main() {
     }
 
     if (clTracks.length > 0) {
-      connectLiveTitles.push(`「${v.title}」`);
+      const singerLabels = Array.from(
+        new Set(clTracks.map((t) => formatSingers(t.singers)).filter(Boolean))
+      ).join(' / ');
+      connectLiveParts.push(
+        singerLabels ? `「${v.title}」（${singerLabels}）` : `「${v.title}」`
+      );
     }
 
     if (otherTracks.length > 0) {
@@ -237,14 +243,16 @@ async function main() {
       category: 'another_vocal',
       label: 'アナザーボーカル追加',
       text: `${anotherVocalParts.join('、')} を追加しました`,
+      ...(anotherVocalParts.length >= 2 ? { entries: anotherVocalParts } : {}),
     });
   }
 
-  if (connectLiveTitles.length > 0) {
+  if (connectLiveParts.length > 0) {
     changelogItems.push({
       category: 'connect_live',
       label: 'コネクトライブver.追加',
-      text: `${connectLiveTitles.join('')} を追加しました`,
+      text: `${connectLiveParts.join('、')} を追加しました`,
+      ...(connectLiveParts.length >= 2 ? { entries: connectLiveParts } : {}),
     });
   }
 
@@ -253,6 +261,7 @@ async function main() {
       category: 'other_vocal',
       label: '歌唱ver.追加',
       text: `${otherVocalParts.join('、')} を追加しました`,
+      ...(otherVocalParts.length >= 2 ? { entries: otherVocalParts } : {}),
     });
   }
 

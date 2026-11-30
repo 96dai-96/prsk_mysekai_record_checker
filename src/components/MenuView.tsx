@@ -32,6 +32,36 @@ interface DataChangelogItem {
   category: 'new_song' | 'another_vocal' | 'connect_live' | 'other_vocal';
   label: string;
   text: string;
+  entries?: string[];
+}
+
+/**
+ * データ更新履歴の1項目から複数曲エントリを抽出する（entries優先、未設定時はtextからフォールバック解析）
+ */
+function extractDataChangelogEntries(item: DataChangelogItem): string[] {
+  if (Array.isArray(item.entries) && item.entries.length > 0) {
+    return item.entries;
+  }
+  const body = item.text.replace(/\s*を追加しました$/, '').trim();
+  const matches = Array.from(body.matchAll(/「[^」]+」(?:（[^）]+）)?/g)).map((m) => m[0]);
+  return matches.length >= 2 ? matches : [];
+}
+
+/**
+ * 「曲名」（補足）形式の文字列を曲名と補足に分割して見やすく描画する
+ */
+function renderFormattedSongEntry(entry: string): React.ReactNode {
+  const match = entry.match(/^「([^」]+)」(?:（([^）]+)）)?$/);
+  if (!match) {
+    return <span className="text-slate-700">{entry}</span>;
+  }
+  const [, title, detail] = match;
+  return (
+    <>
+      <span className="font-medium text-slate-800">{title}</span>
+      {detail && <span className="text-slate-500">（{detail}）</span>}
+    </>
+  );
 }
 
 interface DataChangelogEntry {
@@ -734,6 +764,39 @@ export const MenuView: React.FC<MenuViewProps> = ({
                               : item.category === 'connect_live'
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                               : 'bg-sky-50 text-sky-700 border-sky-200';
+                          const multiEntries = extractDataChangelogEntries(item);
+                          if (multiEntries.length >= 2) {
+                            return (
+                              <li key={idx} className="flex items-start gap-1.5">
+                                <span className="text-slate-400 select-none mt-0.5">-</span>
+                                <div className="min-w-0 flex-1 space-y-1.5">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-bold leading-none ${badgeStyle}`}
+                                    >
+                                      {item.label}
+                                    </span>
+                                    <span className="text-slate-600 font-medium">
+                                      {multiEntries.length}曲を追加しました
+                                    </span>
+                                  </div>
+                                  <ul className="space-y-1 pl-2 border-l-2 border-slate-200/80">
+                                    {multiEntries.map((entry, entryIdx) => (
+                                      <li
+                                        key={entryIdx}
+                                        className="flex items-start gap-1.5 leading-snug"
+                                      >
+                                        <span className="text-slate-300 select-none">・</span>
+                                        <span className="min-w-0 break-words">
+                                          {renderFormattedSongEntry(entry)}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              </li>
+                            );
+                          }
                           return (
                             <li key={idx} className="flex items-start gap-1.5">
                               <span className="text-slate-400 select-none mt-0.5">-</span>

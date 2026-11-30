@@ -38512,7 +38512,7 @@ export const ALL_RECORDS: RecordItem[] = [
   {
     "id": "rec_737",
     "title": "再会",
-    "reading": "再会",
+    "reading": "さいかい",
     "unit": "leo_need",
     "releaseDate": "2026-11-27",
     "defaultOrder": 737,

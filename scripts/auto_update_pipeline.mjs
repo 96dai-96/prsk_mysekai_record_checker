@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { fork } from 'child_process';
 import { buildNextDataSnapshots } from './snapshotUpdater.mjs';
+import { buildUpdateNotifications } from './notificationFormatter.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -310,66 +311,19 @@ async function main() {
   }
 
   // 6. 開発者通知用サマリー（GitHub Issue / Discord Webhook）の生成
-  const mdLines = [
-    `## 🎵 データ自動更新レポート (${jstDateDash} JST)`,
-    '',
-    `プロセカWikiの最新データを取り込み、本番用データ（\`allRecords.ts\`）を更新しました。（現在総数: **${newRecords.length}曲**）`,
-    '',
-  ];
+  const { summaryMd, discordPayload } = buildUpdateNotifications({
+    jstDateDash,
+    totalCount: newRecords.length,
+    addedSongs,
+    addedVocals,
+    removedSongs,
+    otherUpdates,
+    charNameMap,
+    formatSingers,
+  });
 
-  if (addedSongs.length > 0) {
-    mdLines.push(`### ✨ 新規追加された楽曲 (${addedSongs.length}曲)`);
-    for (const s of addedSongs) {
-      mdLines.push(`- **${s.title}** (配信日: ${s.releaseDate})`);
-    }
-    mdLines.push('');
-    mdLines.push(
-      '> ⚠️ **開発者確認事項**: 新規追加された楽曲は初期状態では「カバー楽曲」として登録されています。書き下ろし楽曲（箱イベ・バナーキャラ等）の場合は `scripts/song_tags_map.json` にタグ情報を、漢字・英字タイトルで読み仮名の補正が必要な場合は `scripts/song_readings_map.json` に読み情報を追記してください。'
-    );
-    mdLines.push('');
-  }
-
-  if (addedVocals.length > 0) {
-    mdLines.push(`### 🎤 歌唱ver.が追加された楽曲 (${addedVocals.length}曲)`);
-    for (const v of addedVocals) {
-      const trackDesc = v.tracks
-        .map((t) => {
-          const s = formatSingers(t.singers);
-          return s ? `${t.name}(${s})` : t.name;
-        })
-        .join(', ');
-      mdLines.push(`- **${v.title}**: ${trackDesc}`);
-    }
-    mdLines.push('');
-  }
-
-  if (removedSongs.length > 0) {
-    mdLines.push(`### 🗑 Wiki一覧から削除・除外された楽曲 (${removedSongs.length}曲)`);
-    for (const s of removedSongs) {
-      mdLines.push(`- ${s.title}`);
-    }
-    mdLines.push('');
-  }
-
-  if (otherUpdates.length > 0) {
-    mdLines.push(`### 📝 その他情報の更新 (${otherUpdates.length}曲)`);
-    mdLines.push(
-      otherUpdates.slice(0, 15).map((t) => `- ${t}`).join('\n') +
-        (otherUpdates.length > 15 ? `\n- 他 ${otherUpdates.length - 15}曲` : '')
-    );
-    mdLines.push('');
-  }
-
-  const summaryMd = mdLines.join('\n');
   fs.writeFileSync(SUMMARY_MD_PATH, summaryMd, 'utf8');
-
-  // Discord Webhook 用 JSON（2000文字制限に収まるよう調整）
-  const discordText = summaryMd.length > 1900 ? summaryMd.slice(0, 1900) + '\n...(省略)' : summaryMd;
-  fs.writeFileSync(
-    DISCORD_PAYLOAD_PATH,
-    JSON.stringify({ content: discordText }),
-    'utf8'
-  );
+  fs.writeFileSync(DISCORD_PAYLOAD_PATH, JSON.stringify(discordPayload), 'utf8');
 
   setGithubOutput('has_changes', 'true');
   setGithubOutput('jst_date', jstDateDash);

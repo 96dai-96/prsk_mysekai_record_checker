@@ -2,6 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import * as cheerio from 'cheerio';
 import { fileURLToPath } from 'url';
+import {
+  toHiraganaReading,
+  getKuromojiTokenizer,
+  generateReadingFromTitle,
+} from './readingGenerator.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,20 +99,6 @@ function extractUnitsFromHtml(html) {
     }
   });
   return matched;
-}
-
-/**
- * カタカナ（ヴ含む）をひらがなへ正規化する
- */
-function toHiraganaReading(text) {
-  if (!text) return '';
-  return text
-    .trim()
-    .replace(/ヴ/g, 'ゔ')
-    .replace(/[\u30a1-\u30f6]/g, (match) => {
-      const chr = match.charCodeAt(0) - 0x60;
-      return String.fromCharCode(chr);
-    });
 }
 
 /**
@@ -291,7 +282,19 @@ async function main() {
   const pronunciationMap = loadReadingMap();
   console.log(`Loaded ${pronunciationMap.size} reading entries.`);
 
-  const records = rawData.map((item) => {
+  // 未登録の新曲が存在する場合のみ kuromoji トークナイザを初期化する
+  const needsAutoReading = rawData.some((item) => {
+    const t = item.title.trim();
+    return !pronunciationMap.has(t) && !pronunciationMap.has(t.toLowerCase());
+  });
+  let kuromojiTokenizer = null;
+  if (needsAutoReading) {
+    console.log('Initializing kuromoji tokenizer for automatic reading generation...');
+    kuromojiTokenizer = await getKuromojiTokenizer();
+  }
+
+  const records = [];
+  for (const item of rawData) {
     // 配信日のフォーマット正規化 (YYYY/MM/DD -> YYYY-MM-DD)
     const formattedDate = item.releaseDate ? item.releaseDate.replace(/\//g, '-') : '';
 
@@ -380,11 +383,12 @@ async function main() {
       jacketUrlSekai = item.jacketUrl;
     }
 
-    // 読み仮名（既存データ・手動辞書優先、未登録時はタイトルのカタカナをひらがな化）
-    const officialReading =
+    // 読み仮名（既存データ・手動辞書優先、未登録時は kuromoji 形態素解析＋英語用語辞書で自動推定）
+    const existingReading =
       pronunciationMap.get(item.title.trim()) ||
-      pronunciationMap.get(item.title.trim().toLowerCase()) ||
-      toHiraganaReading(item.title);
+      pronunciationMap.get(item.title.trim().toLowerCase());
+    const officialReading =
+      existingReading || (await generateReadingFromTitle(item.title, kuromojiTokenizer));
 
     const recordObj = {
       id: `rec_${item.no}`,
@@ -413,8 +417,8 @@ async function main() {
       vocalTracks: tracks,
     };
 
-    return recordObj;
-  });
+    records.push(recordObj);
+  }
 
   const withJackets = records.filter((r) => r.jacketUrl).length;
   console.log(`Jacket extracted: ${withJackets} / ${records.length} records.`);

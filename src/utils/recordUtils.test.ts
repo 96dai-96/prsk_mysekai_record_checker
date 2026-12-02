@@ -13,6 +13,11 @@ import {
 import type { RecordItem, FilterOptions, SavedCompareCondition } from '../types/record';
 import { getJacketIndexForTrack } from '../types/record';
 import { buildNextDataSnapshots } from '../../scripts/snapshotUpdater.mjs';
+import {
+  generateReadingFromTitle,
+  hasUnresolvedReadingChars,
+} from '../../scripts/readingGenerator.mjs';
+import { buildUpdateNotifications } from '../../scripts/notificationFormatter.mjs';
 
 const mockItems: RecordItem[] = [
   {
@@ -802,6 +807,130 @@ describe('encodeShareData / decodeShareData / parseShareData', () => {
       expect(checkRecordMatchesCustomCondition(mockItems[1], cond)).toBe(true);
       // rec_3 (トンデモワンダーズ / bannerCharacter: tsukasa)
       expect(checkRecordMatchesCustomCondition(mockItems[2], cond)).toBe(false);
+    });
+  });
+
+  describe('readingGenerator（自動よみがな生成）', () => {
+    it('漢字・カタカナ・英語音楽用語を含む曲名からひらがなよみがなを自動生成する', async () => {
+      expect(await generateReadingFromTitle('再会')).toBe('さいかい');
+      expect(await generateReadingFromTitle('夜に駆ける')).toBe('よるにかける');
+      expect(await generateReadingFromTitle('星を探して♭♭')).toBe('ほしをさがして');
+      expect(await generateReadingFromTitle('レグルス（REMIX）')).toBe('れぐるすりみっくす');
+      expect(await generateReadingFromTitle('ヒバナ -Reloaded-')).toBe('ひばなりろーでっど');
+      expect(await generateReadingFromTitle('ジグソーパズル')).toBe('じぐそーぱずる');
+    });
+
+    it('未変換の漢字や英字が残っているかを正しく判定する', () => {
+      expect(hasUnresolvedReadingChars('さいかい')).toBe(false);
+      expect(hasUnresolvedReadingChars('じぐそーぱずる')).toBe(false);
+      expect(hasUnresolvedReadingChars('再会')).toBe(true);
+      expect(hasUnresolvedReadingChars('Tell Your World')).toBe(true);
+    });
+  });
+
+  describe('notificationFormatter（自動更新Discord/Issue通知）', () => {
+    it('新規追加楽曲の全情報をDiscord EmbedとMarkdownサマリーに含める', () => {
+      const charNameMap = new Map<string, string>([
+        ['miku', '初音ミク'],
+        ['ichika', '星乃一歌'],
+        ['saki', '天馬咲希'],
+      ]);
+      const formatSingers = (singers: string[] = []) =>
+        singers.map((id) => charNameMap.get(id) || id).join('・');
+
+      const newSong = {
+        id: 'rec_738',
+        title: 'テスト新曲',
+        reading: 'てすとしんきょく',
+        unit: 'leo_need',
+        releaseDate: '2026-12-02',
+        defaultOrder: 738,
+        defaultSort: 11051,
+        jacketUrl: '/assets/jackets/test.jpg',
+        jacketUrlVs: '/assets/jackets/test.jpg',
+        jacketUrlSekai: '/assets/jackets/test_sekai.jpg',
+        vocalVersions: {
+          sekai: true,
+          virtualSinger: true,
+          connectLive: false,
+          anotherVocal: false,
+          movie: false,
+          inst: false,
+        },
+        characters: ['ichika', 'saki', 'miku'],
+        vocalTracks: [
+          { id: 'rec_738_t1', name: 'セカイver.', type: 'sekai', singers: ['ichika', 'saki'] },
+          { id: 'rec_738_t2', name: 'バーチャル・シンガーver.', type: 'virtual_singer', singers: ['miku'] },
+        ],
+        originalType: 'event',
+        bannerCharacter: 'ichika',
+      };
+
+      const { summaryMd, discordPayload } = buildUpdateNotifications({
+        jstDateDash: '2026-12-02',
+        totalCount: 738,
+        addedSongs: [newSong],
+        addedVocals: [],
+        removedSongs: [],
+        otherUpdates: [],
+        charNameMap,
+        formatSingers,
+      });
+
+      // Markdownサマリーに全情報が含まれること
+      expect(summaryMd).toContain('テスト新曲');
+      expect(summaryMd).toContain('rec_738');
+      expect(summaryMd).toContain('てすとしんきょく');
+      expect(summaryMd).toContain('Leo/need');
+      expect(summaryMd).toContain('イベント書き下ろし');
+      expect(summaryMd).toContain('星乃一歌・天馬咲希');
+      expect(summaryMd).toContain('/assets/jackets/test_sekai.jpg');
+
+      // Discord Webhook ペイロードにEmbedカードが含まれ、全フィールドが揃っていること
+      expect(discordPayload.embeds).toHaveLength(1);
+      const embed = discordPayload.embeds![0];
+      expect(embed.title).toContain('テスト新曲');
+      expect(embed.color).toBe(0x10b981);
+      const fieldText = JSON.stringify(embed.fields);
+      expect(fieldText).toContain('rec_738');
+      expect(fieldText).toContain('2026-12-02');
+      expect(fieldText).toContain('てすとしんきょく');
+      expect(fieldText).toContain('Leo/need');
+      expect(fieldText).toContain('セカイver.');
+      expect(fieldText).toContain('星乃一歌・天馬咲希');
+      expect(fieldText).toContain('/assets/jackets/test.jpg');
+    });
+
+    it('よみがなに未変換文字が残っている場合は警告色と要確認マークを付与する', () => {
+      const { discordPayload } = buildUpdateNotifications({
+        jstDateDash: '2026-12-02',
+        totalCount: 738,
+        addedSongs: [
+          {
+            id: 'rec_739',
+            title: 'Unknown Song',
+            reading: 'Unknown Song',
+            unit: 'other',
+            releaseDate: '2026-12-02',
+            defaultOrder: 739,
+            defaultSort: 99999,
+            jacketUrl: '',
+            vocalVersions: {},
+            characters: [],
+            vocalTracks: [],
+            originalType: 'cover',
+          },
+        ],
+        addedVocals: [],
+        removedSongs: [],
+        otherUpdates: [],
+        charNameMap: new Map(),
+        formatSingers: () => '',
+      });
+
+      expect(discordPayload.content).toContain('⚠️よみがな要確認');
+      expect(discordPayload.embeds![0].color).toBe(0xf59e0b);
+      expect(JSON.stringify(discordPayload.embeds![0].fields)).toContain('⚠️ 要確認');
     });
   });
 });

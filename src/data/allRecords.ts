@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全737曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全738曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38551,6 +38551,56 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_737_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_738",
+    "title": "ラプラスショコラ",
+    "reading": "らぷらすしょこら",
+    "unit": "more_more_jump",
+    "releaseDate": "2026-12-01",
+    "defaultOrder": 738,
+    "defaultSort": 12050,
+    "jacketUrl": "/assets/jackets/5ebfcf674c10f382.jpg",
+    "jacketUrlVs": "/assets/jackets/5ebfcf674c10f382.jpg",
+    "jacketUrlSekai": "/assets/jackets/5ebfcf674c10f382.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "miku",
+      "minori",
+      "haruka",
+      "airi",
+      "shizuku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_738_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "miku",
+          "minori",
+          "haruka",
+          "airi",
+          "shizuku"
+        ]
+      },
+      {
+        "id": "rec_738_t2",
         "name": "バーチャル・シンガーver.",
         "type": "virtual_singer",
         "singers": [

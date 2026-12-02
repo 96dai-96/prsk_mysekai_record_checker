@@ -37078,5 +37078,53 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E5%86%8D%E4%BC%9A&src=%E5%86%8D%E4%BC%9A.jpg"
+  },
+  {
+    "no": 738,
+    "defaultSort": 12050,
+    "category": "既",
+    "title": "ラプラスショコラ",
+    "unitRaw": "2_MMJ",
+    "unitId": "more_more_jump",
+    "unitName": "MORE MORE JUMP!",
+    "releaseDate": "2026/12/01",
+    "detailUrl": "https://pjsekai.com/?ed898e61ec",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "初音ミク",
+          "花里みのり",
+          "桐谷遥",
+          "桃井愛莉",
+          "日野森雫"
+        ],
+        "singers": [
+          "miku",
+          "minori",
+          "haruka",
+          "airi",
+          "shizuku"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%A9%E3%83%97%E3%83%A9%E3%82%B9%E3%82%B7%E3%83%A7%E3%82%B3%E3%83%A9&src=%E3%83%A9%E3%83%97%E3%83%A9%E3%82%B9%E3%82%B7%E3%83%A7%E3%82%B3%E3%83%A9.jpg"
   }
 ]

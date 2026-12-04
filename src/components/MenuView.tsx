@@ -563,6 +563,24 @@ export const MenuView: React.FC<MenuViewProps> = ({
 
               const appEntriesByDate = new Map<string, AppEntry[]>([
                 [
+                  '2026.12.04',
+                  [
+                    {
+                      kind: 'feature',
+                      renderBody: () => (
+                        <ul className="space-y-1.5 text-[11px] sm:text-xs text-slate-600 leading-relaxed pl-1">
+                          <li className="flex items-start gap-1.5">
+                            <span className="text-slate-400 select-none">-</span>
+                            <span>
+                              <strong className="text-slate-700 font-semibold">PWA対応</strong>（ホーム画面への追加・アプリ形式での起動およびオフライン閲覧に対応しました）
+                            </span>
+                          </li>
+                        </ul>
+                      ),
+                    },
+                  ],
+                ],
+                [
                   '2026.11.15',
                   [
                     {

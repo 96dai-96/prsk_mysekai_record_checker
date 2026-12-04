@@ -27,3 +27,4 @@ dist-ssr
 scripts/cache
 scripts/.update_summary.md
 scripts/.discord_summary.json
+records_spreadsheet_updated.csv

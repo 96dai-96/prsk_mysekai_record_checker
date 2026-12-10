@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全738曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全739曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38605,6 +38605,60 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_739",
+    "title": "PERFECT GREEN。",
+    "reading": "PERFECTGREEN",
+    "unit": "vivid_bad_squad",
+    "releaseDate": "2026-12-09",
+    "defaultOrder": 739,
+    "defaultSort": 23031,
+    "jacketUrl": "/assets/jackets/de9b4a53aeba34a0.jpg",
+    "jacketUrlVs": "/assets/jackets/de9b4a53aeba34a0.jpg",
+    "jacketUrlSekai": "/assets/jackets/de9b4a53aeba34a0.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "toya",
+      "rin",
+      "kohane",
+      "an",
+      "akito",
+      "kaf",
+      "chorus：flower"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_739_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "toya",
+          "rin",
+          "kohane",
+          "an",
+          "akito"
+        ]
+      },
+      {
+        "id": "rec_739_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "rin",
+          "kaf",
+          "chorus：flower"
         ]
       }
     ],

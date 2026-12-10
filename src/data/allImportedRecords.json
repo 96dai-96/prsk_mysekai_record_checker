@@ -37126,5 +37126,57 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%A9%E3%83%97%E3%83%A9%E3%82%B9%E3%82%B7%E3%83%A7%E3%82%B3%E3%83%A9&src=%E3%83%A9%E3%83%97%E3%83%A9%E3%82%B9%E3%82%B7%E3%83%A7%E3%82%B3%E3%83%A9.jpg"
+  },
+  {
+    "no": 739,
+    "defaultSort": 23031,
+    "category": "書",
+    "title": "PERFECT GREEN。",
+    "unitRaw": "3_VBS",
+    "unitId": "vivid_bad_squad",
+    "unitName": "Vivid BAD SQUAD",
+    "releaseDate": "2026/12/09",
+    "detailUrl": "https://pjsekai.com/?c7ff977cca",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "青柳冬弥",
+          "鏡音リン",
+          "小豆沢こはね",
+          "白石杏",
+          "東雲彰人"
+        ],
+        "singers": [
+          "toya",
+          "rin",
+          "kohane",
+          "an",
+          "akito"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "鏡音リン",
+          "可不",
+          "chorus：flower"
+        ],
+        "singers": [
+          "rin",
+          "kaf",
+          "chorus：flower"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=PERFECT%20GREEN%E3%80%82&src=PERFECT%20GREEN%E3%80%82.jpg"
   }
 ]

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Calendar, Hash, Music, Check } from 'lucide-react';
 import type { RecordItem } from '../types/record';
-import { UNIT_METAS, CHARACTERS, ORIGINAL_TYPE_METAS, getRecordJackets } from '../types/record';
+import { UNIT_METAS, CHARACTERS, ORIGINAL_TYPE_METAS, getRecordJackets, resolveCharacterMeta } from '../types/record';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface RecordDetailModalProps {
@@ -271,7 +271,7 @@ export const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
               ) : (
                 tracks.map((track) => {
                   const singerObjs = track.singers.map((s) => {
-                    const found = CHARACTERS.find((c) => c.id === s || c.name === s);
+                    const found = resolveCharacterMeta(s);
                     if (found) return found;
                     return {
                       id: s,

@@ -311,6 +311,18 @@ async function main() {
   }
 
   // 6. 開発者通知用サマリー（GitHub Issue / Discord Webhook）の生成
+  let tentativeTagAlerts = [];
+  const warningsPath = path.join(__dirname, '.tag_classification_warnings.json');
+  if (fs.existsSync(warningsPath)) {
+    try {
+      const allWarnings = JSON.parse(fs.readFileSync(warningsPath, 'utf8'));
+      const addedTitleSet = new Set(addedSongs.map((s) => s.title));
+      tentativeTagAlerts = allWarnings.filter((w) => addedTitleSet.has(w.title));
+    } catch {
+      // ignore
+    }
+  }
+
   const { summaryMd, discordPayload } = buildUpdateNotifications({
     jstDateDash,
     totalCount: newRecords.length,
@@ -318,6 +330,7 @@ async function main() {
     addedVocals,
     removedSongs,
     otherUpdates,
+    tentativeTagAlerts,
     charNameMap,
     formatSingers,
   });

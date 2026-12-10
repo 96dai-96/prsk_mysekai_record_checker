@@ -6,7 +6,13 @@ import type {
   SavedCompareCondition,
 } from '../types/record';
 import { ALL_RECORDS } from '../data/allRecords';
+import { resolveFilterCharacterId } from '../types/record';
 import defaultDataSnapshots from '../data/dataSnapshots.json';
+
+function matchesCharacterList(singers: string[] | undefined, targetCharId: string): boolean {
+  if (!singers || singers.length === 0) return false;
+  return singers.some((s) => resolveFilterCharacterId(s) === targetCharId);
+}
 
 /**
  * 達成率・所持率の計算結果
@@ -107,15 +113,15 @@ function matchesSharedRecordCriteria(
     if (criteria.characterMatchMode === 'and_same_track') {
       const tracks = record.vocalTracks || [];
       const hasTrackWithAllChars = tracks.some((track) =>
-        criteria.characters.every((cId) => track.singers && track.singers.includes(cId))
+        criteria.characters.every((cId) => matchesCharacterList(track.singers, cId))
       );
       if (!hasTrackWithAllChars) return false;
     } else if (criteria.characterMatchMode === 'and_all') {
-      if (!criteria.characters.every((cId) => record.characters.includes(cId))) {
+      if (!criteria.characters.every((cId) => matchesCharacterList(record.characters, cId))) {
         return false;
       }
     } else {
-      if (!criteria.characters.some((cId) => record.characters.includes(cId))) {
+      if (!criteria.characters.some((cId) => matchesCharacterList(record.characters, cId))) {
         return false;
       }
     }
@@ -684,7 +690,7 @@ export const checkRecordMatchesCustomCondition = (
       legacyResults.push(recordUnits.some((u) => units.includes(u)));
     }
     if (characters.length > 0) {
-      legacyResults.push(characters.some((c) => record.characters.includes(c)));
+      legacyResults.push(characters.some((c) => matchesCharacterList(record.characters, c)));
     }
     if (originalTypes.length > 0) {
       const type = record.originalType || 'cover';

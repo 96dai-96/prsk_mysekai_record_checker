@@ -30,6 +30,7 @@ import type {
 import {
   UNIT_METAS,
   CHARACTERS,
+  resolveFilterCharacterId,
   GAME_VIRTUAL_SINGER_IDS,
   ORIGINAL_TYPE_METAS,
 } from '../types/record';
@@ -426,7 +427,9 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
   const characterStats = useMemo(() => {
     return PROSEKA_MAIN_26_CHAR_ORDER.map((charId, index) => {
       const char = CHARACTERS.find((c) => c.id === charId);
-      const matched = records.filter((r) => r.characters.includes(charId));
+      const matched = records.filter((r) =>
+        r.characters.some((c) => resolveFilterCharacterId(c) === charId)
+      );
       const total = matched.length;
       const owned = matched.filter((r) => ownedRecordIds[r.id]).length;
       const percentage = total > 0 ? (owned / total) * 100 : 0;

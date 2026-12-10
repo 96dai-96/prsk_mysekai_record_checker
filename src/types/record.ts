@@ -198,6 +198,42 @@ export const CHARACTERS: CharacterMeta[] = [
   { id: 'natsume', name: '逆先 夏目', unit: 'other', color: '#ba55d3' },
 ];
 
+const CHARACTER_ALIAS_MAP: Record<string, string> = {
+  'chorus：flower': 'flower',
+  'chorus:flower': 'flower',
+};
+
+/**
+ * 絞り込み・集計用に歌唱者IDを正規のキャラクターIDへ解決する
+ * （例: chorus：flower -> flower）
+ */
+export function resolveFilterCharacterId(singerId: string): string {
+  if (CHARACTER_ALIAS_MAP[singerId]) {
+    return CHARACTER_ALIAS_MAP[singerId];
+  }
+  const direct = CHARACTERS.find((c) => c.id === singerId || c.name === singerId);
+  return direct ? direct.id : singerId;
+}
+
+/**
+ * 表示名（例: chorus：flower）を維持しつつ、UIスタイル（色・ユニット等）は
+ * 正規キャラクター（flower等）と統一したメタ情報を返す
+ */
+export function resolveCharacterMeta(singerId: string): (typeof CHARACTERS)[number] | undefined {
+  const direct = CHARACTERS.find((c) => c.id === singerId || c.name === singerId);
+  if (direct) return direct;
+
+  const baseId = resolveFilterCharacterId(singerId);
+  const baseChar = CHARACTERS.find((c) => c.id === baseId);
+  if (!baseChar) return undefined;
+
+  return {
+    ...baseChar,
+    id: singerId,
+    name: singerId,
+  };
+}
+
 /**
  * 歌唱verの有無
  */

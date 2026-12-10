@@ -38473,7 +38473,7 @@ export const ALL_RECORDS: RecordItem[] = [
         ]
       }
     ],
-    "originalType": "cover"
+    "originalType": "anniv_hard"
   },
   {
     "id": "rec_736",
@@ -38613,7 +38613,7 @@ export const ALL_RECORDS: RecordItem[] = [
   {
     "id": "rec_739",
     "title": "PERFECT GREEN。",
-    "reading": "PERFECTGREEN",
+    "reading": "ぱーふぇくとぐりーん",
     "unit": "vivid_bad_squad",
     "releaseDate": "2026-12-09",
     "defaultOrder": 739,
@@ -38662,6 +38662,7 @@ export const ALL_RECORDS: RecordItem[] = [
         ]
       }
     ],
-    "originalType": "cover"
+    "originalType": "event",
+    "bannerCharacter": "toya"
   }
 ];

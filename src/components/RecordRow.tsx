@@ -6,7 +6,7 @@ import type {
   DisplaySettings,
   TapActionMode,
 } from '../types/record';
-import { UNIT_METAS, CHARACTERS, getRecordJackets } from '../types/record';
+import { UNIT_METAS, CHARACTERS, getRecordJackets, resolveCharacterMeta } from '../types/record';
 
 // 各ユニットバッジの最小必要幅（文字数 × 10px + パディング・ボーダー14px + gap 4px）を計算
 const calculateUnitsRequiredWidth = (units: UnitType[]): number => {
@@ -413,7 +413,7 @@ export const RecordRow: React.FC<RecordRowProps> = React.memo(
                   }
                   if (track.type === 'another_vocal') {
                     const trackSingers = track.singers
-                      .map((id) => CHARACTERS.find((c) => c.id === id))
+                      .map((id) => resolveCharacterMeta(id))
                       .filter((c): c is typeof CHARACTERS[number] => Boolean(c));
                     const badgeStyle = getAnotherVocalStyle(trackSingers, record.unit);
 

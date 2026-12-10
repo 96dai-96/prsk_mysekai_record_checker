@@ -14,8 +14,13 @@ export const UNIT_DISPLAY_NAMES = {
 // 楽曲分類ID -> 日本語表示名マップ
 export const ORIGINAL_TYPE_DISPLAY_NAMES = {
   cover: 'カバー楽曲',
-  event: 'イベント書き下ろし',
-  anniversary: '周年書き下ろし',
+  event: '箱イベ書下ろし楽曲',
+  world_link: 'ワールドリンク書下ろし楽曲',
+  unit: 'ユニットソング',
+  anniversary: '周年楽曲・テーマソング',
+  anniv_hard: '周年記念高難易度書下ろし',
+  sekai_no_oto: 'セカイノオト',
+  movie: '劇場版楽曲',
   collab: 'コラボ楽曲',
   other_original: 'その他書き下ろし',
 };
@@ -229,6 +234,105 @@ export function buildAddedSongDiscordEmbed(song, charNameMap, formatSingers) {
 }
 
 /**
+ * 新規楽曲および追加歌唱トラックの中から、既知キャラクターリスト (charNameMap) に存在しない未知の歌唱者を検出する
+ * @param {object} params
+ * @param {Array<Record<string, any>>} params.addedSongs
+ * @param {Array<{ title: string, tracks: Array<Record<string, any>> }>} params.addedVocals
+ * @param {Map<string, string>} params.charNameMap
+ * @returns {Array<{ title: string, trackName: string, unknownSingers: string[] }>}
+ */
+export function findUnknownSingers({ addedSongs = [], addedVocals = [], charNameMap }) {
+  const alerts = [];
+  if (!charNameMap || typeof charNameMap.has !== 'function') return alerts;
+
+  const collectFromTracks = (title, tracks = [], fallbackCharacters = []) => {
+    let foundInTracks = false;
+    for (const track of tracks) {
+      const unknown = Array.from(
+        new Set((track.singers || []).filter((id) => id && !charNameMap.has(id)))
+      );
+      if (unknown.length > 0) {
+        foundInTracks = true;
+        alerts.push({
+          title,
+          trackName: track.name || '不明トラック',
+          unknownSingers: unknown,
+        });
+      }
+    }
+    if (!foundInTracks && Array.isArray(fallbackCharacters) && fallbackCharacters.length > 0) {
+      const unknown = Array.from(
+        new Set(fallbackCharacters.filter((id) => id && !charNameMap.has(id)))
+      );
+      if (unknown.length > 0) {
+        alerts.push({
+          title,
+          trackName: '楽曲キャラクター一覧',
+          unknownSingers: unknown,
+        });
+      }
+    }
+  };
+
+  for (const song of addedSongs) {
+    collectFromTracks(song.title, song.vocalTracks, song.characters);
+  }
+  for (const vocal of addedVocals) {
+    collectFromTracks(vocal.title, vocal.tracks);
+  }
+
+  return alerts;
+}
+
+/**
+ * 未知の歌唱者アラート用の Discord Embed オブジェクトを生成する
+ * @param {Array<{ title: string, trackName: string, unknownSingers: string[] }>} unknownSingerAlerts
+ * @returns {Record<string, any>}
+ */
+export function buildUnknownSingerAlertEmbed(unknownSingerAlerts) {
+  const lines = unknownSingerAlerts.map(
+    (a) => `• **${a.title}** (${a.trackName}): \`${a.unknownSingers.join('`, `')}\``
+  );
+  return {
+    title: '🚨 【アラート】リストにない歌唱者を検知しました',
+    color: 0xef4444,
+    description: truncateText(
+      '既存のキャラクター辞書 (`src/types/record.ts`) に登録されていない歌唱者が含まれています。新規キャラの追加または `generate_records_ts.mjs` での正規化ルール追加を確認してください。\n\n' +
+        lines.join('\n'),
+      4000
+    ),
+    footer: {
+      text: 'プロセカ マイセカイ レコードチェッカー 自動更新アラート',
+    },
+  };
+}
+
+/**
+ * 仮推定された書き下ろし種別アラート用の Discord Embed オブジェクトを生成する
+ * @param {Array<{ title: string, guessedType: string, reason: string, tags?: string[] }>} tentativeTagAlerts
+ * @returns {Record<string, any>}
+ */
+export function buildTentativeTagAlertEmbed(tentativeTagAlerts) {
+  const lines = tentativeTagAlerts.map((a) => {
+    const typeLabel = ORIGINAL_TYPE_DISPLAY_NAMES[a.guessedType] || a.guessedType;
+    const tagsStr = Array.isArray(a.tags) && a.tags.length > 0 ? ` / タグ: \`${a.tags.join(', ')}\`` : '';
+    return `• **${a.title}** → 仮推定: **${typeLabel}** (\`${a.guessedType}\`)\n  └ ${a.reason}${tagsStr}`;
+  });
+  return {
+    title: '⚠️ 【アラート】書き下ろし種別を仮推定しました（要確認）',
+    color: 0xf59e0b,
+    description: truncateText(
+      '「書き下ろし楽曲」タグが付与されていますが固有の種別タグが不足していたため、種別を仮推定しました。必要に応じて `scripts/song_tags_map.json` で正式な種別を設定してください。\n\n' +
+        lines.join('\n'),
+      4000
+    ),
+    footer: {
+      text: 'プロセカ マイセカイ レコードチェッカー 自動更新アラート',
+    },
+  };
+}
+
+/**
  * GitHub Issue 用 Markdown サマリーおよび Discord Webhook ペイロードを一括生成する
  * @param {object} params
  * @param {string} params.jstDateDash
@@ -237,6 +341,7 @@ export function buildAddedSongDiscordEmbed(song, charNameMap, formatSingers) {
  * @param {Array<{ title: string, tracks: Array<Record<string, any>> }>} params.addedVocals
  * @param {Array<Record<string, any>>} params.removedSongs
  * @param {string[]} params.otherUpdates
+ * @param {Array<{ title: string, guessedType: string, reason: string, tags?: string[] }>} [params.tentativeTagAlerts]
  * @param {Map<string, string>} params.charNameMap
  * @param {(singers?: string[]) => string} params.formatSingers
  * @returns {{ summaryMd: string, discordPayload: { content: string, embeds?: Array<Record<string, any>> } }}
@@ -248,6 +353,7 @@ export function buildUpdateNotifications({
   addedVocals,
   removedSongs,
   otherUpdates,
+  tentativeTagAlerts = [],
   charNameMap,
   formatSingers,
 }) {
@@ -261,6 +367,33 @@ export function buildUpdateNotifications({
   // GitHub Issue 用 Markdown（全情報を含む）
   const mdLines = [...headerLines];
 
+  // 未知の歌唱者チェック
+  const unknownSingerAlerts = findUnknownSingers({ addedSongs, addedVocals, charNameMap });
+  if (unknownSingerAlerts.length > 0) {
+    mdLines.push(`### 🚨 【アラート】リストにない未知の歌唱者を検知しました (${unknownSingerAlerts.length}件)`);
+    mdLines.push('');
+    mdLines.push(
+      '以下の楽曲に既存のキャラクターリスト (`src/types/record.ts`) に存在しない歌唱者が含まれています。キャラクター追加または正規化ルールの設定を確認してください。'
+    );
+    for (const a of unknownSingerAlerts) {
+      mdLines.push(`- **${a.title}** (${a.trackName}): \`${a.unknownSingers.join('`, `')}\``);
+    }
+    mdLines.push('');
+  }
+
+  if (tentativeTagAlerts.length > 0) {
+    mdLines.push(`### ⚠️ 【アラート】書き下ろし種別を仮推定した楽曲があります (${tentativeTagAlerts.length}件)`);
+    mdLines.push('');
+    mdLines.push(
+      '以下の楽曲は「書き下ろし楽曲」タグから種別を仮推定しました。内容を確認し、必要に応じて `scripts/song_tags_map.json` に正式な分類を登録してください。'
+    );
+    for (const a of tentativeTagAlerts) {
+      const typeLabel = ORIGINAL_TYPE_DISPLAY_NAMES[a.guessedType] || a.guessedType;
+      mdLines.push(`- **${a.title}** → 仮推定: **${typeLabel}** (\`${a.guessedType}\`) — ${a.reason}`);
+    }
+    mdLines.push('');
+  }
+
   if (addedSongs.length > 0) {
     mdLines.push(`### ✨ 新規追加された楽曲 (${addedSongs.length}曲)`);
     mdLines.push('');
@@ -268,13 +401,39 @@ export function buildUpdateNotifications({
       mdLines.push(...buildAddedSongMarkdownLines(s, charNameMap, formatSingers));
     }
     mdLines.push(
-      '> ⚠️ **開発者確認事項**: 新規追加された楽曲は初期状態では「カバー楽曲」として登録されています。書き下ろし楽曲（箱イベ・バナーキャラ等）の場合は `scripts/song_tags_map.json` にタグ情報を、読み仮名の補正が必要な場合は `scripts/song_readings_map.json` に読み情報を追記してください。'
+      '> ⚠️ **開発者確認事項**: 未登録の新曲は Wiki 個別ページのタグから種別（イベント書き下ろし等）を自動判定しています。箱イベのバナーキャラ設定やワールドリンク等の詳細調整が必要な場合は `scripts/song_tags_map.json` に、読み仮名の補正が必要な場合は `scripts/song_readings_map.json` に追記してください。'
     );
     mdLines.push('');
   }
 
   // Discord content 用（新曲詳細は Embed 側に出すため、content は概要＋その他差分に絞って2000文字超過を防ぐ）
   const discordContentLines = [...headerLines];
+
+  if (unknownSingerAlerts.length > 0) {
+    discordContentLines.push(
+      `### 🚨 【アラート】リストにない未知の歌唱者を検知 (${unknownSingerAlerts.length}件)`
+    );
+    for (const a of unknownSingerAlerts.slice(0, 10)) {
+      discordContentLines.push(
+        `- **${a.title}** (${a.trackName}): \`${a.unknownSingers.join('`, `')}\``
+      );
+    }
+    if (unknownSingerAlerts.length > 10) {
+      discordContentLines.push(`- 他 ${unknownSingerAlerts.length - 10}件`);
+    }
+    discordContentLines.push('');
+  }
+
+  if (tentativeTagAlerts.length > 0) {
+    discordContentLines.push(
+      `### ⚠️ 【アラート】書き下ろし種別を仮推定 (${tentativeTagAlerts.length}件・要確認)`
+    );
+    for (const a of tentativeTagAlerts.slice(0, 10)) {
+      const typeLabel = ORIGINAL_TYPE_DISPLAY_NAMES[a.guessedType] || a.guessedType;
+      discordContentLines.push(`- **${a.title}** → 仮推定: ${typeLabel}`);
+    }
+    discordContentLines.push('');
+  }
 
   if (addedSongs.length > 0) {
     discordContentLines.push(
@@ -333,7 +492,24 @@ export function buildUpdateNotifications({
   // Discord Webhook の embeds は最大10件・合計6000文字制限
   const embeds = [];
   let totalEmbedChars = 0;
-  for (const s of addedSongs.slice(0, 10)) {
+
+  if (unknownSingerAlerts.length > 0) {
+    const alertEmbed = buildUnknownSingerAlertEmbed(unknownSingerAlerts);
+    embeds.push(alertEmbed);
+    totalEmbedChars += JSON.stringify(alertEmbed).length;
+  }
+
+  if (tentativeTagAlerts.length > 0 && embeds.length < 10) {
+    const tentativeEmbed = buildTentativeTagAlertEmbed(tentativeTagAlerts);
+    const tentativeChars = JSON.stringify(tentativeEmbed).length;
+    if (totalEmbedChars + tentativeChars <= 5800) {
+      embeds.push(tentativeEmbed);
+      totalEmbedChars += tentativeChars;
+    }
+  }
+
+  const maxSongEmbeds = Math.max(0, 10 - embeds.length);
+  for (const s of addedSongs.slice(0, maxSongEmbeds)) {
     const embed = buildAddedSongDiscordEmbed(s, charNameMap, formatSingers);
     const embedChars = JSON.stringify(embed).length;
     if (totalEmbedChars + embedChars > 5500) break;

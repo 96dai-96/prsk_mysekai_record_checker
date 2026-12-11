@@ -62,6 +62,7 @@ jobs:
 
       - name: 開発者へ GitHub Issue で更新通知
         if: steps.update.outputs.has_changes == 'true'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

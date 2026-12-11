@@ -31757,13 +31757,33 @@
           "teto",
           "flower"
         ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "天馬咲希"
+        ],
+        "singers": [
+          "saki"
+        ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "巡音ルカ"
+        ],
+        "singers": [
+          "luka"
+        ]
       }
     ],
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": false
+      "anotherVocal": true
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E8%8A%B1%E7%B5%90%E3%81%B3&src=%E8%8A%B1%E7%B5%90%E3%81%B3.jpg"
   },
@@ -33577,13 +33597,33 @@
           "emu",
           "nene"
         ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "神代類"
+        ],
+        "singers": [
+          "rui"
+        ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "MEIKO"
+        ],
+        "singers": [
+          "meiko"
+        ]
       }
     ],
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": false,
       "connectLive": false,
-      "anotherVocal": false
+      "anotherVocal": true
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E5%82%80%E5%84%A1%E3%81%AE%E3%81%86%E3%81%A4%E3%81%A4&src=%E5%82%80%E5%84%A1%E3%81%AE%E3%81%86%E3%81%A4%E3%81%A4.jpg"
   },
@@ -37178,5 +37218,53 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=PERFECT%20GREEN%E3%80%82&src=PERFECT%20GREEN%E3%80%82.jpg"
+  },
+  {
+    "no": 740,
+    "defaultSort": 24031,
+    "category": "書",
+    "title": "ダンサーインザバニー",
+    "unitRaw": "4_WxS",
+    "unitId": "wonderlands_showtime",
+    "unitName": "ワンダーランズ×ショウタイム",
+    "releaseDate": "2026/12/11",
+    "detailUrl": "https://pjsekai.com/?b3d7539843",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "神代類",
+          "KAITO",
+          "天馬司",
+          "鳳えむ",
+          "草薙寧々"
+        ],
+        "singers": [
+          "rui",
+          "kaito",
+          "tsukasa",
+          "emu",
+          "nene"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%80%E3%83%B3%E3%82%B5%E3%83%BC%E3%82%A4%E3%83%B3%E3%82%B6%E3%83%90%E3%83%8B%E3%83%BC&src=%E3%83%80%E3%83%B3%E3%82%B5%E3%83%BC%E3%82%A4%E3%83%B3%E3%82%B6%E3%83%90%E3%83%8B%E3%83%BC.jpg"
   }
 ]

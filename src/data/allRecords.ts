@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全739曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全740曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -32682,7 +32682,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -32715,6 +32715,22 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "teto",
           "flower"
+        ]
+      },
+      {
+        "id": "rec_606_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "saki"
+        ]
+      },
+      {
+        "id": "rec_606_t4",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "luka"
         ]
       }
     ],
@@ -34678,7 +34694,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": false,
       "connectLive": false,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -34700,6 +34716,22 @@ export const ALL_RECORDS: RecordItem[] = [
           "tsukasa",
           "emu",
           "nene"
+        ]
+      },
+      {
+        "id": "rec_651_t2",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "rui"
+        ]
+      },
+      {
+        "id": "rec_651_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "meiko"
         ]
       }
     ],
@@ -38664,5 +38696,57 @@ export const ALL_RECORDS: RecordItem[] = [
     ],
     "originalType": "event",
     "bannerCharacter": "toya"
+  },
+  {
+    "id": "rec_740",
+    "title": "ダンサーインザバニー",
+    "reading": "だんさーいんざばにー",
+    "unit": "wonderlands_showtime",
+    "releaseDate": "2026-12-11",
+    "defaultOrder": 740,
+    "defaultSort": 24031,
+    "jacketUrl": "/assets/jackets/89f2601a92634a5c.jpg",
+    "jacketUrlVs": "/assets/jackets/89f2601a92634a5c.jpg",
+    "jacketUrlSekai": "/assets/jackets/89f2601a92634a5c.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "rui",
+      "kaito",
+      "tsukasa",
+      "emu",
+      "nene",
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_740_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "rui",
+          "kaito",
+          "tsukasa",
+          "emu",
+          "nene"
+        ]
+      },
+      {
+        "id": "rec_740_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "event",
+    "bannerCharacter": "rui"
   }
 ];

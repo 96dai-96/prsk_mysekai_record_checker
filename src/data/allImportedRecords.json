@@ -31757,33 +31757,13 @@
           "teto",
           "flower"
         ]
-      },
-      {
-        "rawType": "アナザーボーカルver.",
-        "type": "another_vocal",
-        "rawSingers": [
-          "天馬咲希"
-        ],
-        "singers": [
-          "saki"
-        ]
-      },
-      {
-        "rawType": "アナザーボーカルver.",
-        "type": "another_vocal",
-        "rawSingers": [
-          "巡音ルカ"
-        ],
-        "singers": [
-          "luka"
-        ]
       }
     ],
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": true
+      "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E8%8A%B1%E7%B5%90%E3%81%B3&src=%E8%8A%B1%E7%B5%90%E3%81%B3.jpg"
   },

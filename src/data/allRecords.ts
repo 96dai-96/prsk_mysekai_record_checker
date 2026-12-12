@@ -32682,7 +32682,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": true,
+      "anotherVocal": false,
       "movie": false,
       "inst": false
     },
@@ -32715,22 +32715,6 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "teto",
           "flower"
-        ]
-      },
-      {
-        "id": "rec_606_t3",
-        "name": "アナザーボーカルver.",
-        "type": "another_vocal",
-        "singers": [
-          "saki"
-        ]
-      },
-      {
-        "id": "rec_606_t4",
-        "name": "アナザーボーカルver.",
-        "type": "another_vocal",
-        "singers": [
-          "luka"
         ]
       }
     ],

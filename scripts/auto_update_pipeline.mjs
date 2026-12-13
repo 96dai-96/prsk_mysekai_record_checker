@@ -109,8 +109,9 @@ async function main() {
   console.log(`更新前の楽曲数: ${oldRecords.length}件`);
 
   // 2. データ一括更新の実行 ＋ ジャケット画像のローカルアセット同期
+  const isRefresh = process.argv.includes('--refresh');
   try {
-    await runScript('update_all_data.mjs');
+    await runScript('update_all_data.mjs', isRefresh ? ['--refresh'] : []);
     await runScript('sync_jackets.mjs');
   } catch (err) {
     // 失敗時は allRecords.ts を元に戻す

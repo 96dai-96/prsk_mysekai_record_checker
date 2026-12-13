@@ -29,17 +29,9 @@ jobs:
       - name: 依存パッケージのインストール
         run: npm ci
 
-      - name: Wikiキャッシュの復元・保存
-        uses: actions/cache@v4
-        with:
-          path: scripts/cache
-          key: wiki-cache-${{ github.run_id }}
-          restore-keys: |
-            wiki-cache-
-
       - name: データ自動更新パイプラインの実行
         id: update
-        run: node scripts/auto_update_pipeline.mjs
+        run: node scripts/auto_update_pipeline.mjs --refresh
 
       - name: テストとビルドの検証
         if: steps.update.outputs.has_changes == 'true'

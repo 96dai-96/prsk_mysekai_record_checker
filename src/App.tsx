@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Undo2 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
 import { Header, type TabType } from './components/Header';
 import { ListView } from './components/ListView';
@@ -10,8 +11,10 @@ import { parseShareData, type ParsedShareData } from './utils/recordUtils';
 import type { DisplaySettings, FilterOptions, SortSettings } from './types/record';
 
 const STORAGE_KEY = 'mysekai_owned_record_ids_v1';
+const UNDO_BACKUP_STORAGE_KEY = 'mysekai_undo_backup_v1';
 const DISPLAY_SETTINGS_STORAGE_KEY = 'mysekai_display_settings_v1';
 const SORT_SETTINGS_STORAGE_KEY = 'mysekai_sort_settings_v1';
+const UNDO_TIMEOUT_MS = 30000;
 
 const DEFAULT_SORT_SETTINGS: SortSettings = {
   sortType: 'defaultSort',
@@ -55,7 +58,12 @@ const DEFAULT_FILTER_OPTIONS: FilterOptions = {
   releaseYears: [],
 };
 
-export const App: React.FC = () => {
+// 開発環境のみ ?dev-ui=csv-import でUI確認カタログを動的ロード（本番ビルドではツリーシェイキングされる）
+const DevCsvImportGallery = import.meta.env.DEV
+  ? React.lazy(() => import('./components/DevCsvImportGallery'))
+  : null;
+
+const MainApp: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<TabType>('list');
 
   // リスト画面の絞り込み状態（比較画面からのダイレクト遷移連携用）
@@ -166,6 +174,7 @@ export const App: React.FC = () => {
   // 共有URL復元モーダルの承認
   const handleConfirmUrlShare = () => {
     if (pendingUrlShare && pendingUrlShare.ok) {
+      saveUndoBackup(ownedRecordIds, '共有URLから進捗を復元しました');
       setOwnedRecordIds(pendingUrlShare.ownedMap);
     }
     setPendingUrlShare(null);
@@ -195,8 +204,49 @@ export const App: React.FC = () => {
     }));
   };
 
+  // Undo（元に戻す）状態：タブ移動しても維持され、30秒間復元可能＋localStorageに1世代退避
+  const [undoState, setUndoState] = useState<{
+    backup: Record<string, boolean>;
+    message: string;
+  } | null>(null);
+  const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const saveUndoBackup = (prevOwned: Record<string, boolean>, message: string) => {
+    const snapshot = { ...prevOwned };
+    setUndoState({ backup: snapshot, message });
+    try {
+      localStorage.setItem(
+        UNDO_BACKUP_STORAGE_KEY,
+        JSON.stringify({ backup: snapshot, message, savedAt: Date.now() })
+      );
+    } catch {
+      // ignore
+    }
+    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+    undoTimeoutRef.current = setTimeout(() => {
+      setUndoState(null);
+    }, UNDO_TIMEOUT_MS);
+  };
+
+  const handleUndo = () => {
+    if (!undoState) return;
+    setOwnedRecordIds(undoState.backup);
+    setUndoState(null);
+    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+    };
+  }, []);
+
   // 一括所持 / 一括解除
   const handleBatchCheckAll = (owned: boolean) => {
+    saveUndoBackup(
+      ownedRecordIds,
+      owned ? '全曲を所持済みにしました' : 'すべてのチェックを解除しました'
+    );
     const updated: Record<string, boolean> = {};
     ALL_RECORDS.forEach((r) => {
       updated[r.id] = owned;
@@ -204,8 +254,11 @@ export const App: React.FC = () => {
     setOwnedRecordIds(updated);
   };
 
-  // インポート適用
-  const handleImportData = (data: Record<string, boolean>) => {
+  // インポート適用（直前バックアップ＋Undoスナックバー表示）
+  const handleImportData = (data: Record<string, boolean>, undoMessage?: string) => {
+    if (undoMessage) {
+      saveUndoBackup(ownedRecordIds, undoMessage);
+    }
     setOwnedRecordIds(data);
   };
 
@@ -285,10 +338,58 @@ export const App: React.FC = () => {
         onCancel={handleCancelUrlShare}
       />
 
+      {/* アプリ共通 Undo (元に戻す) スナックバー（タブ移動しても30秒間維持） */}
+      {undoState && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200">
+          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-md w-[92vw]">
+            <span className="flex-1 truncate">{undoState.message}</span>
+            <button
+              type="button"
+              onClick={handleUndo}
+              className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span>元に戻す</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setUndoState(null)}
+              aria-label="閉じる"
+              className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Vercel Web Analytics 計測コンポーネント */}
       <Analytics />
     </div>
   );
+};
+
+export const App: React.FC = () => {
+  if (
+    import.meta.env.DEV &&
+    DevCsvImportGallery &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('dev-ui') === 'csv-import'
+  ) {
+    return (
+      <React.Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 text-xs font-medium">
+            開発用UIカタログを読み込み中...
+          </div>
+        }
+      >
+        <DevCsvImportGallery />
+      </React.Suspense>
+    );
+  }
+
+  return <MainApp />;
 };
 
 export default App;

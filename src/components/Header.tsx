@@ -372,6 +372,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <p>・<strong className="text-slate-700">共有URLコピー</strong>: 現在の所持チェック状態を含んだ専用のURLをコピーします。スマートフォンのブックマークに保存したり、別の端末に送って開くことでデータを引き継げます（開いた際に確認画面が表示されます）。</p>
                       <p>・<strong className="text-slate-700">進捗コードコピー</strong>: 現在のチェック状態を引き継ぐための短いコードを発行します。</p>
                       <p>・<strong className="text-slate-700">コード / URLから更新</strong>: 発行された進捗コードまたはURLを貼り付け、確認画面で内容を確認したうえでチェック状態を更新できます。</p>
+                      <p>・<strong className="text-slate-700">スプレッドシート・CSVから取り込み</strong>: Googleスプレッドシートの共有URLやCSVファイル・貼り付けテキストから所持状態を一括で取り込めます。取り込み前に各楽曲の変化を確認でき、未一致の曲も手動で置き換え可能です。</p>
                     </div>
                   </div>
 
@@ -393,7 +394,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <span>まとめてチェック・解除</span>
                     </div>
                     <p className="text-slate-600 text-xs pl-2.5 sm:pl-3.5 leading-relaxed">
-                      すべての楽曲を一括で「所持」または「未所持（解除）」にできます。間違えて押してしまっても、操作後10秒以内なら「元に戻す」ボタンで元の状態に戻せます。
+                      すべての楽曲を一括で「所持」または「未所持（解除）」にできます。間違えて押してしまっても、操作後30秒以内なら別タブへ移動した後でも「元に戻す」ボタンで元の状態に戻せます。
                     </p>
                   </div>
 

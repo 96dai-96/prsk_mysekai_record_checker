@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Share2,
@@ -7,7 +7,6 @@ import {
   Copy,
   Check,
   KeyRound,
-  Undo2,
   Sliders,
   History,
   AlertTriangle,
@@ -17,6 +16,7 @@ import {
   Send,
   CheckCircle2,
   AlertCircle,
+  FileSpreadsheet,
 } from 'lucide-react';
 import type { RecordItem, DisplaySettings } from '../types/record';
 import {
@@ -26,6 +26,7 @@ import {
 } from '../utils/recordUtils';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import { ShareRestoreModal } from './ShareRestoreModal';
+import { CsvImportModal } from './CsvImportModal';
 import dataChangelog from '../data/dataChangelog.json';
 
 interface DataChangelogItem {
@@ -73,7 +74,7 @@ interface MenuViewProps {
   records: RecordItem[];
   ownedRecordIds: Record<string, boolean>;
   onBatchCheckAll: (owned: boolean) => void;
-  onImportData: (data: Record<string, boolean>) => void;
+  onImportData: (data: Record<string, boolean>, undoMessage?: string) => void;
   displaySettings: DisplaySettings;
   onDisplaySettingsChange: React.Dispatch<React.SetStateAction<DisplaySettings>>;
 }
@@ -89,6 +90,7 @@ export const MenuView: React.FC<MenuViewProps> = ({
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   const [copiedShareCode, setCopiedShareCode] = useState(false);
   const [showCodeRestoreDialog, setShowCodeRestoreDialog] = useState(false);
+  const [showCsvImportModal, setShowCsvImportModal] = useState(false);
   const [shareCodeInput, setShareCodeInput] = useState('');
   const [pendingRestoreData, setPendingRestoreData] = useState<ParsedShareData | null>(null);
 
@@ -97,10 +99,6 @@ export const MenuView: React.FC<MenuViewProps> = ({
 
   // モーダル表示時に背後のスクロールを防止
   useBodyScrollLock(showCodeRestoreDialog || Boolean(batchModalTarget));
-
-  // Undo (元に戻す) 用のバックアップState
-  const [undoBackup, setUndoBackup] = useState<Record<string, boolean> | null>(null);
-  const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 更新履歴タブ用State
   const [changelogTab, setChangelogTab] = useState<'all' | 'data' | 'feature' | 'bugfix'>('all');
@@ -253,20 +251,14 @@ export const MenuView: React.FC<MenuViewProps> = ({
     }
   };
 
-  // 確認モーダル承認後のデータ復元実行（Undoバックアップ付き）
+  // 確認モーダル承認後のデータ復元実行（App共通Undo付き）
   const handleConfirmCodeRestore = () => {
     if (!pendingRestoreData || !pendingRestoreData.ok) {
       setPendingRestoreData(null);
       return;
     }
 
-    setUndoBackup({ ...ownedRecordIds });
-    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
-    undoTimeoutRef.current = setTimeout(() => {
-      setUndoBackup(null);
-    }, 10000);
-
-    onImportData(pendingRestoreData.ownedMap);
+    onImportData(pendingRestoreData.ownedMap, '進捗コードから復元しました');
     setPendingRestoreData(null);
     setShareCodeInput('');
   };
@@ -275,25 +267,13 @@ export const MenuView: React.FC<MenuViewProps> = ({
   const handleConfirmBatch = () => {
     if (!batchModalTarget) return;
     const isOwned = batchModalTarget === 'all_owned';
-
-    // 直前の状態をUndo用に保存
-    setUndoBackup({ ...ownedRecordIds });
-    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
-    undoTimeoutRef.current = setTimeout(() => {
-      setUndoBackup(null);
-    }, 10000); // 10秒間Undo可能
-
     onBatchCheckAll(isOwned);
     setBatchModalTarget(null);
   };
 
-  // 元に戻す (Undo)
-  const handleUndo = () => {
-    if (undoBackup) {
-      onImportData(undoBackup);
-      setUndoBackup(null);
-      if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
-    }
+  // CSV・スプレッドシートからの一括取り込み適用（App共通Undo付き）
+  const handleApplyCsvImport = (nextOwnedMap: Record<string, boolean>, summaryText: string) => {
+    onImportData(nextOwnedMap, summaryText);
   };
 
   // 表示設定のトグルヘルパー
@@ -370,6 +350,15 @@ export const MenuView: React.FC<MenuViewProps> = ({
           >
             <Sparkles className="w-4 h-4 text-[#33ccbb]" />
             <span>コード / URLから更新</span>
+          </button>
+
+          {/* CSV・スプレッドシートから取り込みボタン */}
+          <button
+            onClick={() => setShowCsvImportModal(true)}
+            className="px-4 py-2.5 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-2xs border border-emerald-200 cursor-pointer active:scale-95"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>スプレッドシート・CSVから取り込み</span>
           </button>
         </div>
       </div>
@@ -1199,29 +1188,14 @@ export const MenuView: React.FC<MenuViewProps> = ({
           document.body
         )}
 
-      {/* Undo (元に戻す) スナックバー */}
-      {undoBackup && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-sm sm:max-w-md w-[92vw]">
-            <span className="flex-1 truncate">
-              一括操作を実行しました
-            </span>
-            <button
-              onClick={handleUndo}
-              className="px-3 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>元に戻す</span>
-            </button>
-            <button
-              onClick={() => setUndoBackup(null)}
-              className="text-slate-400 hover:text-white p-1 text-[11px] cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+      {/* CSV・スプレッドシート一括取り込みモーダル */}
+      <CsvImportModal
+        isOpen={showCsvImportModal}
+        onClose={() => setShowCsvImportModal(false)}
+        records={records}
+        currentOwnedMap={ownedRecordIds}
+        onApplyImport={handleApplyCsvImport}
+      />
     </div>
   );
 };

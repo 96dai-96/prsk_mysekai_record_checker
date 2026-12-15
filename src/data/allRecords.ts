@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全740曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全741曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38748,5 +38748,39 @@ export const ALL_RECORDS: RecordItem[] = [
     ],
     "originalType": "event",
     "bannerCharacter": "rui"
+  },
+  {
+    "id": "rec_741",
+    "title": "ミューテーション",
+    "reading": "みゅーてーしょん",
+    "unit": "virtual_singer",
+    "releaseDate": "2026-12-14",
+    "defaultOrder": 741,
+    "defaultSort": 10273,
+    "jacketUrl": "/assets/jackets/1c518c10e5b24b8a.jpg",
+    "jacketUrlVs": "/assets/jackets/1c518c10e5b24b8a.jpg",
+    "jacketUrlSekai": "/assets/jackets/1c518c10e5b24b8a.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_741_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
   }
 ];

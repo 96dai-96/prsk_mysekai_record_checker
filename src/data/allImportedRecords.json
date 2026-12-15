@@ -37266,5 +37266,35 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%80%E3%83%B3%E3%82%B5%E3%83%BC%E3%82%A4%E3%83%B3%E3%82%B6%E3%83%90%E3%83%8B%E3%83%BC&src=%E3%83%80%E3%83%B3%E3%82%B5%E3%83%BC%E3%82%A4%E3%83%B3%E3%82%B6%E3%83%90%E3%83%8B%E3%83%BC.jpg"
+  },
+  {
+    "no": 741,
+    "defaultSort": 10273,
+    "category": "公",
+    "title": "ミューテーション",
+    "unitRaw": "0_VS",
+    "unitId": "virtual_singer",
+    "unitName": "バーチャル・シンガー",
+    "releaseDate": "2026/12/14",
+    "detailUrl": "https://pjsekai.com/?e2e59d6b29",
+    "vocalTracks": [
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%9F%E3%83%A5%E3%83%BC%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3&src=%E3%83%9F%E3%83%A5%E3%83%BC%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3.jpg"
   }
 ]

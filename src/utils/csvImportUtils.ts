@@ -863,7 +863,7 @@ export function validateImportFileName(fileName: string): string | null {
     return '旧形式のExcelファイル（.xls）には対応していません。.xlsx または .csv で保存し直してからお試しください。';
   }
   if (!ALLOWED_IMPORT_EXTENSIONS.includes(ext)) {
-    return '対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。';
+    return '対応していないファイル形式です。Excel（.xlsx）または CSV / テキストファイルを選んでください。';
   }
   return null;
 }
@@ -980,7 +980,9 @@ export async function decodeUploadedFile(file: File): Promise<string> {
   }
   const buffer = await file.arrayBuffer();
   if (isBinaryBuffer(buffer)) {
-    throw new Error('対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。');
+    throw new Error(
+      '対応していないファイル形式です。Excel（.xlsx）または CSV / テキストファイルを選んでください。'
+    );
   }
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);

@@ -310,8 +310,8 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       if (parsedWithLineNumbers.length === 0) {
         setErrorMsg(
           source === 'url'
-            ? 'シート内に取り込めるデータ行が見つかりませんでした。別のシートまたは共有設定をご確認ください。'
-            : '取り込めるデータ行が見つかりませんでした。入力内容やファイル形式をご確認ください。'
+            ? 'シート内に取り込める内容が見つかりませんでした。別のシートまたは共有設定をご確認ください。'
+            : '取り込める内容が見つかりませんでした。入力内容やファイル形式をご確認ください。'
         );
         return;
       }
@@ -479,7 +479,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       const clipText = await navigator.clipboard.readText();
       if (!clipText.trim()) {
         setErrorMsg(
-          'クリップボードにテキストがありませんでした。スプレッドシートでコピーしてからお試しください。'
+          'コピーされたテキストがありませんでした。スプレッドシートでコピーしてからお試しください。'
         );
         return;
       }
@@ -491,7 +491,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       setTabsFetchFailed(false);
     } catch {
       setErrorMsg(
-        'クリップボードの読み取りが許可されませんでした。下の入力欄を長押しして貼り付けてください。'
+        'コピー内容の読み取りが許可されませんでした。下の入力欄を長押しして貼り付けてください。'
       );
     }
   };
@@ -564,7 +564,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       setErrorMsg(
         err instanceof Error && err.message
           ? err.message
-          : 'ファイルの読み込みに失敗しました。Excel（.xlsx）または CSV / TSV ファイルを選択してください。'
+          : 'ファイルの読み込みに失敗しました。Excel（.xlsx）または CSV / テキストファイルを選んでください。'
       );
     } finally {
       setIsReadingFile(false);
@@ -766,7 +766,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
         ? '追加のみ'
         : applyMode === 'overwrite_matched'
         ? '一致曲のみ上書き'
-        : '完全置換';
+        : 'すべて入れ替え';
     const summaryText = `取り込み（${modeLabel}）を適用しました（所持: ${currentOwnedCount}曲 → ${appliedResult.nextOwnedCount}曲）`;
     onApplyImport(appliedResult.nextMap, summaryText);
     resetAndClose();
@@ -926,7 +926,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     className="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <ClipboardPaste className="w-3.5 h-3.5 text-[#0d9488]" />
-                    <span>クリップボードから貼り付け</span>
+                    <span>コピーした内容を貼り付け</span>
                   </button>
                 </div>
                 <textarea
@@ -1040,7 +1040,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-2xl p-2.5 sm:p-3 bg-emerald-50 border border-emerald-200/80 text-center">
                   <div className="text-[11px] sm:text-xs font-bold text-emerald-700 whitespace-nowrap">
-                    一致（所持）
+                    所持
                   </div>
                   <div className="text-lg sm:text-xl font-extrabold text-emerald-800 mt-0.5 tabular-nums">
                     {preview.matchedOwned.length}
@@ -1049,7 +1049,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 </div>
                 <div className="rounded-2xl p-2.5 sm:p-3 bg-slate-50 border border-slate-200 text-center">
                   <div className="text-[11px] sm:text-xs font-bold text-slate-600 whitespace-nowrap">
-                    一致（未所持）
+                    未所持
                   </div>
                   <div className="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5 tabular-nums">
                     {preview.matchedUnowned.length}
@@ -1058,7 +1058,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 </div>
                 <div className="rounded-2xl p-2.5 sm:p-3 bg-amber-50 border border-amber-200/80 text-center">
                   <div className="text-[11px] sm:text-xs font-bold text-amber-700 whitespace-nowrap">
-                    未一致
+                    見つからない行
                   </div>
                   <div className="text-lg sm:text-xl font-extrabold text-amber-800 mt-0.5 tabular-nums">
                     {preview.unmatchedRows.length}
@@ -1067,24 +1067,24 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 </div>
               </div>
 
-              {/* 補足メトリクス（重複行・判定不能スキップ行・シート未掲載曲） */}
+              {/* 補足メトリクス（重複行・判別できない行・シートにない曲） */}
               {(preview.duplicateCount > 0 ||
                 preview.skippedRows.length > 0 ||
                 missingFromSheetStats.totalMissing > 0) && (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 px-1">
                   {missingFromSheetStats.totalMissing > 0 && (
                     <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">
-                      シート未掲載: <strong>{missingFromSheetStats.totalMissing}曲</strong>
+                      シートにない曲: <strong>{missingFromSheetStats.totalMissing}曲</strong>
                     </span>
                   )}
                   {preview.duplicateCount > 0 && (
                     <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200">
-                      重複行: <strong>{preview.duplicateCount}行</strong>（所持優先で統合）
+                      同じ曲が重複: <strong>{preview.duplicateCount}行</strong>（1つでも所持なら所持扱い）
                     </span>
                   )}
                   {preview.skippedRows.length > 0 && (
                     <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
-                      読み飛ばした行: <strong>{preview.skippedRows.length}行</strong>
+                      判別できない行: <strong>{preview.skippedRows.length}行</strong>
                     </span>
                   )}
                 </div>
@@ -1351,7 +1351,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                       <span className="text-left">
                         {allSkippedResolved
                           ? `所持・未所持を判別できなかった行（全${rawSkippedRows.length}行 設定済み）`
-                          : `所持・未所持を判別できなかった行を確認・設定（残りスキップ ${preview.skippedRows.length}行 / 全${rawSkippedRows.length}行）`}
+                          : `所持・未所持を判別できなかった行を確認・設定（未設定 ${preview.skippedRows.length}行 / 全${rawSkippedRows.length}行）`}
                       </span>
                       {showSkippedList ? (
                         <ChevronUp className="w-4 h-4 shrink-0" />
@@ -1397,7 +1397,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                                   </span>
                                 </div>
                                 <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
-                                  値: {s.rawOwned}
+                                  記入: {s.rawOwned}
                                 </span>
                               </div>
                               <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
@@ -1410,7 +1410,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                                       : 'text-slate-600 hover:bg-white/70'
                                   }`}
                                 >
-                                  スキップ
+                                  変更しない
                                 </button>
                                 <button
                                   type="button"
@@ -1500,7 +1500,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-amber-800 hover:bg-amber-100/50 transition-colors cursor-pointer"
                   >
                     <span>
-                      未一致の行を確認・楽曲を置き換える（{preview.unmatchedRows.length}行）
+                      曲名が見つからなかった行を確認・置き換え（{preview.unmatchedRows.length}行）
                     </span>
                     {showUnmatchedList ? (
                       <ChevronUp className="w-4 h-4" />
@@ -1732,7 +1732,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-800">
-                        一致曲のみ上書き（シート未掲載の新曲等は維持）
+                        一致曲のみ上書き（シートにない新曲等は維持）
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
                         シートに載っている曲だけ所持／未所持を上書き反映し、シートに無い曲（最新曲など）は現在の状態を維持します。
@@ -1759,7 +1759,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-800">
-                        完全置換（全曲をリセットして置き換え）
+                        すべて入れ替え（今のチェックをリセットして反映）
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">
                         シートに載っていない曲も含め全曲を一度未所持に戻し、取り込みデータで所持の曲のみチェックします。
@@ -1982,7 +1982,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
               </div>
 
               <p className="text-xs text-slate-500 text-center">
-                適用後30秒間は、別タブへ移動した後でも画面下の「元に戻す」から直前の状態へ復元できます。
+                別の画面へ移動した後でも、30秒以内なら画面下の「元に戻す」から元に戻せます。
               </p>
             </>
           )}

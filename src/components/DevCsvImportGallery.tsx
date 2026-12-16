@@ -500,7 +500,7 @@ export const DevCsvImportGallery: React.FC = () => {
         preset: {
           initialStep: 1,
           initialErrorMsg:
-            '対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。',
+            '対応していないファイル形式です。Excel（.xlsx）または CSV / テキストファイルを選んでください。',
         },
       },
       {
@@ -596,9 +596,9 @@ export const DevCsvImportGallery: React.FC = () => {
         id: 'step3-overwrite-all',
         badge: 'Step 3 警告',
         badgeTone: 'rose',
-        title: '完全置換時の未掲載所持曲解除警告',
+        title: 'すべて入れ替え時のシート外所持曲解除警告',
         description:
-          '現在所持している10曲がシート未掲載の状態で「完全置換」を選んだときの赤い注意バナーを確認できます。',
+          '現在所持している10曲がシートにない状態で「すべて入れ替え」を選んだときの赤い注意バナーを確認できます。',
         ownedMap: overwriteAllFixture.ownedMap,
         preset: {
           initialStep: 3,
@@ -806,7 +806,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。
+                    対応していないファイル形式です。Excel（.xlsx）または CSV / テキストファイルを選んでください。
                   </span>
                 </div>
               </CatalogCard>
@@ -1009,8 +1009,8 @@ export const DevCsvImportGallery: React.FC = () => {
                 index={14}
                 badge="Step 2 ページ切替・手動設定"
                 badgeTone="amber"
-                title="未一致・スキップ（20件/ページ）＋任意ページジャンプ＋スキップ手動選択"
-                description="11_大量データ相当（未一致55行・スキップ55行）。20件/ページのページ切り替え、候補置き換え、スキップ行の3択（全行設定時のエメラルド状態含む）を実際に操作できます。"
+                title="見つからない行・判別できない行（20件/ページ）＋任意ページ選択＋手動設定"
+                description="11_大量データ相当（見つからない行55件・判別できない行55件）。20件/ページのページ切り替え、候補置き換え、判別できない行の3択（全設定済み時の緑表示含む）を実際に操作できます。"
                 onOpenModal={() => openScenario('bulk-step2')}
               >
                 <div className="space-y-3">
@@ -1038,7 +1038,7 @@ export const DevCsvImportGallery: React.FC = () => {
                             <span>
                               {allResolved
                                 ? `所持・未所持を判別できなかった行（全${catalogSkippedRows.length}行 設定済み）`
-                                : `所持・未所持を判別できなかった行を確認・設定（残りスキップ ${remainingSkipped}行 / 全${catalogSkippedRows.length}行）`}
+                                : `所持・未所持を判別できなかった行を確認・設定（未設定 ${remainingSkipped}行 / 全${catalogSkippedRows.length}行）`}
                             </span>
                             {catalogShowSkipped ? (
                               <ChevronUp className="w-4 h-4 shrink-0" />
@@ -1059,9 +1059,9 @@ export const DevCsvImportGallery: React.FC = () => {
                                 setCatalogSkippedOverrides(allOwned);
                               }
                             }}
-                            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+                            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0 whitespace-nowrap"
                           >
-                            {allResolved ? '全リセット' : '全設定済みを試す'}
+                            {allResolved ? 'すべて「変更しない」に戻す' : 'すべて「所持」にする'}
                           </button>
                         </div>
                     {catalogShowSkipped && (() => {
@@ -1102,7 +1102,7 @@ export const DevCsvImportGallery: React.FC = () => {
                                     </span>
                                   </div>
                                   <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
-                                    値: {s.rawOwned}
+                                    記入: {s.rawOwned}
                                   </span>
                                 </div>
                                 <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
@@ -1121,7 +1121,7 @@ export const DevCsvImportGallery: React.FC = () => {
                                         : 'text-slate-600 hover:bg-white/70'
                                     }`}
                                   >
-                                    スキップ
+                                    変更しない
                                   </button>
                                   <button
                                     type="button"
@@ -1200,7 +1200,7 @@ export const DevCsvImportGallery: React.FC = () => {
                       className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-amber-800 hover:bg-amber-100/50 transition-colors cursor-pointer"
                     >
                       <span>
-                        未一致の行を確認・楽曲を置き換える（{catalogUnmatchedRows.length}行）
+                        曲名が見つからなかった行を確認・置き換え（{catalogUnmatchedRows.length}行）
                       </span>
                       {catalogShowUnmatched ? (
                         <ChevronUp className="w-4 h-4" />
@@ -1384,8 +1384,8 @@ export const DevCsvImportGallery: React.FC = () => {
                 index={15}
                 badge="Step 3 警告"
                 badgeTone="rose"
-                title="完全置換時の未掲載所持曲解除（赤い注意バナー）"
-                description="「完全置換」選択時、シートに載っていない現在所持済みの曲が解除される場合に表示される注意バナー。"
+                title="すべて入れ替え時のシート外所持曲解除（赤い注意バナー）"
+                description="「すべて入れ替え」選択時、シートに載っていない現在所持済みの曲が解除される場合に表示される注意バナー。"
                 onOpenModal={() => openScenario('step3-overwrite-all')}
               >
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2 leading-relaxed">

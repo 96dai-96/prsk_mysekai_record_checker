@@ -260,7 +260,7 @@ export default async function handler(req, res) {
     const csvText = new TextDecoder('utf-8').decode(buffer);
     if (!csvText.trim()) {
       return res.status(422).json({
-        error: 'スプレッドシートの内容が空でした。正しいシートタブのURLかご確認ください。',
+        error: 'スプレッドシートの内容が空でした。データが入っているシートのURLかご確認ください。',
       });
     }
 

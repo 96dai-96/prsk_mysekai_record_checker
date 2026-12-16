@@ -19,6 +19,7 @@
     "lucide-react": "^1.60.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.28",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {

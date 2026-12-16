@@ -12,6 +12,11 @@ import {
   hasExtractableSongs,
   findCandidateRecordsForUnmatched,
   searchRecordsByQuery,
+  validateImportFileName,
+  isBinaryBuffer,
+  isValidGoogleSheetUrlInput,
+  isXlsxFileName,
+  serializeRowsToCsv,
 } from './csvImportUtils';
 import {
   parseGoogleSheetsUrl,
@@ -388,5 +393,159 @@ describe('csvImportUtils', () => {
       recordsWithShort
     );
     expect(candidates[0]?.id).toBe('rec_2');
+  });
+
+  it('BUG-1: 単一列貼り付けで半角カンマ入り曲が50%以上（100%含む）でも誤分割せず、2列CSVは正しく分割する', () => {
+    const recordsWithComma: RecordItem[] = [
+      ...sampleRecords,
+      {
+        id: 'rec_comma_1',
+        title: 'Hello, Worker',
+        reading: 'はろーわーかー',
+        unit: 'virtual_singer',
+        releaseDate: '2021-01-01',
+        defaultOrder: 5,
+        vocalVersions: { virtualSinger: true, sekai: false, connectLive: false, anotherVocal: false },
+        characters: ['luka'],
+      },
+      {
+        id: 'rec_comma_2',
+        title: 'Hello,world!',
+        reading: 'はろーわーるど',
+        unit: 'leo_need',
+        releaseDate: '2021-02-01',
+        defaultOrder: 6,
+        vocalVersions: { virtualSinger: true, sekai: true, connectLive: false, anotherVocal: false },
+        characters: ['ichika'],
+      },
+      {
+        id: 'rec_comma_3',
+        title: 'Help me, ERINNNNNN!!',
+        reading: 'へるぷみーえーりん',
+        unit: 'virtual_singer',
+        releaseDate: '2024-05-01',
+        defaultOrder: 7,
+        vocalVersions: { virtualSinger: true, sekai: false, connectLive: false, anotherVocal: false },
+        characters: ['miku'],
+      },
+    ];
+
+    // ちょうど50%（6行中3行がカンマ入り）
+    const fiftyPercentText = [
+      'Tell Your World',
+      'メルト',
+      'Hello, Worker',
+      'Hello,world!',
+      'Help me, ERINNNNNN!!',
+      '初音ミクの消失',
+    ].join('\n');
+    const parsed50 = parseDelimitedTextWithRowNumbers(fiftyPercentText, undefined, recordsWithComma);
+    expect(parsed50.map((r) => r.cells)).toEqual([
+      ['Tell Your World'],
+      ['メルト'],
+      ['Hello, Worker'],
+      ['Hello,world!'],
+      ['Help me, ERINNNNNN!!'],
+      ['初音ミクの消失'],
+    ]);
+
+    // 100%カンマ入り曲名
+    const hundredPercentText = ['Hello, Worker', 'Hello,world!'].join('\n');
+    const parsed100 = parseDelimitedTextWithRowNumbers(hundredPercentText, undefined, recordsWithComma);
+    expect(parsed100.map((r) => r.cells)).toEqual([['Hello, Worker'], ['Hello,world!']]);
+
+    // 通常の2列CSVは保護されず2列分割される
+    const normalCsv = ['楽曲名,所持', 'Tell Your World,TRUE', 'メルト,FALSE'].join('\n');
+    const parsedCsv = parseDelimitedTextWithRowNumbers(normalCsv, undefined, recordsWithComma);
+    expect(parsedCsv[1]?.cells).toEqual(['Tell Your World', 'TRUE']);
+  });
+
+  it('BUG-2: カッコ書き補足が付いた短い曲名（ヒバナ（表記違いテスト））でも部分一致候補に挙がる', () => {
+    const candidates = findCandidateRecordsForUnmatched('ヒバナ（表記違いテスト）', sampleRecords);
+    expect(candidates.length).toBeGreaterThan(0);
+    expect(candidates[0]?.id).toBe('rec_2');
+  });
+
+  it('BUG-3: 大量データに判定不能値（保留中）が数十行混在しても所持列を正しく自動検出する', () => {
+    const rows: string[][] = [['No.', '楽曲名', '所持']];
+    for (let i = 0; i < 120; i++) {
+      rows.push([String(i + 1), 'Tell Your World', 'TRUE']);
+    }
+    for (let i = 0; i < 35; i++) {
+      rows.push([String(121 + i), 'メルト', '保留中']);
+    }
+    for (let i = 0; i < 55; i++) {
+      rows.push([String(156 + i), `未登録曲_${i}`, 'FALSE']);
+    }
+    const detected = detectImportColumns(rows, sampleRecords);
+    expect(detected.titleColIndex).toBe(1);
+    expect(detected.ownedColIndex).toBe(2);
+    expect(detected.ownedColumnNotFound).toBe(false);
+  });
+
+  it('BUG-4: 対応・非対応拡張子（.xlsx許可 / .xls・.pdf拒否）、バイナリデータ、不正URLを事前検証する', () => {
+    expect(validateImportFileName('data.csv')).toBeNull();
+    expect(validateImportFileName('data.TSV')).toBeNull();
+    expect(validateImportFileName('list.txt')).toBeNull();
+    expect(validateImportFileName('records.xlsx')).toBeNull();
+    expect(isXlsxFileName('records.XLSX')).toBe(true);
+    expect(isXlsxFileName('records.csv')).toBe(false);
+    expect(validateImportFileName('old_excel.xls')).toContain('旧形式のExcelファイル');
+    expect(validateImportFileName('sheet.pdf')).toContain('対応していないファイル形式');
+
+    // serializeRowsToCsv（真偽値・カンマ・改行・null の安全なCSV変換）
+    const serialized = serializeRowsToCsv([
+      ['楽曲名', '所持', 'メモ'],
+      ['Hello, Worker', true, '1行目\n2行目'],
+      ['メルト', false, null],
+    ]);
+    expect(serialized).toBe('楽曲名,所持,メモ\n"Hello, Worker",TRUE,"1行目\n2行目"\nメルト,FALSE,');
+
+    // ZIP (xlsx) マジックバイト検出
+    const zipBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]).buffer;
+    expect(isBinaryBuffer(zipBytes)).toBe(true);
+    // 通常のUTF-8テキスト
+    const csvBytes = new TextEncoder().encode('楽曲名,所持\nメルト,TRUE').buffer;
+    expect(isBinaryBuffer(csvBytes)).toBe(false);
+
+    // URL事前検証
+    expect(
+      isValidGoogleSheetUrlInput('https://docs.google.com/spreadsheets/d/1R4X-fkr3v5hBaPFVxHsOkZe8Z2PDpMRsrFE8KnRNLUU/edit')
+    ).toBe(true);
+    expect(
+      isValidGoogleSheetUrlInput('メモ https://docs.google.com/spreadsheets/u/0/d/1R4X-fkr3v5hBaPFVxHsOkZe8Z2PDpMRsrFE8KnRNLUU/edit')
+    ).toBe(true);
+    expect(isValidGoogleSheetUrlInput('https://example.com/spreadsheets/d/12345')).toBe(false);
+    expect(isValidGoogleSheetUrlInput('http://docs.google.com/spreadsheets/d/12345/edit')).toBe(false);
+  });
+
+  it('所持列が判定不能だった行を手動設定（manualOwnedOverrides）で所持・未所持に反映できる', () => {
+    const rows = [
+      ['楽曲名', '所持'],
+      ['Tell Your World', '保留中'],
+      ['メルト', '確認待ち'],
+      ['初音ミクの消失', '???'],
+    ];
+    const preview = evaluateCsvImport(
+      rows,
+      {
+        hasHeader: true,
+        titleColIndex: 0,
+        ownedColIndex: 1,
+        manualOwnedOverrides: {
+          2: true,  // Tell Your World -> 所持
+          3: false, // メルト -> 未所持
+        },
+      },
+      sampleRecords
+    );
+    expect(preview.matchedOwned.map((r) => r.id)).toEqual(['rec_1']);
+    expect(preview.matchedUnowned.map((r) => r.id)).toEqual(['rec_3']);
+    expect(preview.skippedRows).toHaveLength(1);
+    expect(preview.skippedRows[0]).toMatchObject({
+      rowNumber: 4,
+      matchedTitle: '初音ミクの消失',
+      rawOwned: '???',
+    });
   });
 });

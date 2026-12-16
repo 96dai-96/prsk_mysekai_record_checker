@@ -208,12 +208,27 @@ const MainApp: React.FC = () => {
   const [undoState, setUndoState] = useState<{
     backup: Record<string, boolean>;
     message: string;
+    remainingSec: number;
   } | null>(null);
-  const undoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearUndoTimer = () => {
+    if (undoIntervalRef.current) {
+      clearInterval(undoIntervalRef.current);
+      undoIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (undoIntervalRef.current) clearInterval(undoIntervalRef.current);
+    };
+  }, []);
 
   const saveUndoBackup = (prevOwned: Record<string, boolean>, message: string) => {
     const snapshot = { ...prevOwned };
-    setUndoState({ backup: snapshot, message });
+    const totalSec = Math.round(UNDO_TIMEOUT_MS / 1000);
+    setUndoState({ backup: snapshot, message, remainingSec: totalSec });
     try {
       localStorage.setItem(
         UNDO_BACKUP_STORAGE_KEY,
@@ -222,24 +237,24 @@ const MainApp: React.FC = () => {
     } catch {
       // ignore
     }
-    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
-    undoTimeoutRef.current = setTimeout(() => {
-      setUndoState(null);
-    }, UNDO_TIMEOUT_MS);
+    clearUndoTimer();
+    undoIntervalRef.current = setInterval(() => {
+      setUndoState((prev) => {
+        if (!prev || prev.remainingSec <= 1) {
+          clearUndoTimer();
+          return null;
+        }
+        return { ...prev, remainingSec: prev.remainingSec - 1 };
+      });
+    }, 1000);
   };
 
   const handleUndo = () => {
     if (!undoState) return;
     setOwnedRecordIds(undoState.backup);
     setUndoState(null);
-    if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
+    clearUndoTimer();
   };
-
-  useEffect(() => {
-    return () => {
-      if (undoTimeoutRef.current) clearTimeout(undoTimeoutRef.current);
-    };
-  }, []);
 
   // 一括所持 / 一括解除
   const handleBatchCheckAll = (owned: boolean) => {
@@ -340,22 +355,30 @@ const MainApp: React.FC = () => {
 
       {/* アプリ共通 Undo (元に戻す) スナックバー（タブ移動しても30秒間維持） */}
       {undoState && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-md w-[92vw]">
-            <span className="flex-1 truncate">{undoState.message}</span>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200 w-[92vw] max-w-xl">
+          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60">
+            <span className="flex-1 leading-snug break-words">
+              {undoState.message}
+              <span className="text-slate-300 ml-1 whitespace-nowrap tabular-nums">
+                （残り{undoState.remainingSec}秒）
+              </span>
+            </span>
             <button
               type="button"
               onClick={handleUndo}
-              className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95"
+              className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>元に戻す</span>
             </button>
             <button
               type="button"
-              onClick={() => setUndoState(null)}
+              onClick={() => {
+                clearUndoTimer();
+                setUndoState(null);
+              }}
               aria-label="閉じる"
-              className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer"
+              className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer shrink-0"
             >
               ✕
             </button>

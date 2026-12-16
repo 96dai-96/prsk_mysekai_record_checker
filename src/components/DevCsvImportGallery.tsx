@@ -25,6 +25,7 @@ import {
   searchRecordsByQuery,
 } from '../utils/csvImportUtils';
 import { CsvImportModal, type CsvImportDevPreset } from './CsvImportModal';
+import { ImportPagination } from './ImportPagination';
 
 type GalleryMode = 'catalog' | 'modal';
 type PreviewWidth = 'desktop' | 'mobile';
@@ -43,7 +44,8 @@ interface ModalScenario {
   isUndoToast?: boolean;
 }
 
-const INITIAL_VISIBLE_DIFF_COUNT = 100;
+const STEP2_LIST_PAGE_SIZE = 20;
+const STEP3_DIFF_PAGE_SIZE = 50;
 const UNDO_TIMEOUT_MS = 30000;
 
 /**
@@ -271,19 +273,24 @@ export const DevCsvImportGallery: React.FC = () => {
     };
   }, []);
 
-  // 一覧モード用：項目10（大量データ：未一致50件上限＋部分一致候補＆検索置き換え、スキップ30件上限）のインタラクティブ状態
+  // 一覧モード用：項目10（大量データ：未一致50件/ページ＋部分一致候補＆検索置き換え、スキップ30件/ページ）のインタラクティブ状態
   const [catalogShowUnmatched, setCatalogShowUnmatched] = useState(true);
   const [catalogShowSkipped, setCatalogShowSkipped] = useState(true);
+  const [catalogUnmatchedPage, setCatalogUnmatchedPage] = useState(1);
+  const [catalogSkippedPage, setCatalogSkippedPage] = useState(1);
   const [catalogEditingTitle, setCatalogEditingTitle] = useState<string | null>(
     'Tell Your World (Remix表記ゆれ)'
   );
   const [catalogOverrideSearch, setCatalogOverrideSearch] = useState('');
   const [catalogOverrides, setCatalogOverrides] = useState<Record<string, string>>({});
+  const [catalogSkippedOverrides, setCatalogSkippedOverrides] = useState<Record<number, boolean>>(
+    {}
+  );
 
-  // 一覧モード用：項目12（Step 3 大量データ変更プレビュー100件上限）のインタラクティブ状態
+  // 一覧モード用：項目12（Step 3 大量データ変更プレビュー ページネーション）のインタラクティブ状態
   const [catalogDiffTab, setCatalogDiffTab] = useState<DiffFilterTab>('changed');
   const [catalogDiffSearch, setCatalogDiffSearch] = useState('');
-  const [catalogVisibleDiffCount, setCatalogVisibleDiffCount] = useState(INITIAL_VISIBLE_DIFF_COUNT);
+  const [catalogDiffPage, setCatalogDiffPage] = useState(1);
 
   // 固定フィクスチャの生成
   const multiTabCsvMap = useMemo(() => buildMultiTabCsvMap(), []);
@@ -314,7 +321,7 @@ export const DevCsvImportGallery: React.FC = () => {
 
   const catalogSkippedRows = useMemo(() => {
     const weirdValues = ['保留', '確認中', '???', '検討', '△'];
-    return ALL_RECORDS.slice(120, 155).map((rec, idx) => ({
+    return ALL_RECORDS.slice(120, 175).map((rec, idx) => ({
       rowNumber: 122 + idx,
       matchedTitle: rec.title,
       rawOwned: weirdValues[idx % weirdValues.length],
@@ -530,7 +537,7 @@ export const DevCsvImportGallery: React.FC = () => {
           initialStep: 1,
           initialSheetUrl: 'https://docs.google.com/spreadsheets/d/empty-sheet-a3/edit',
           initialErrorMsg:
-            'スプレッドシートの内容が空でした。正しいシートタブのURLかご確認ください。',
+            'スプレッドシートの内容が空でした。データが入っているシートのURLかご確認ください。',
         },
       },
       {
@@ -748,19 +755,19 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 2. 非対応形式 .xlsx エラー */}
+              {/* 2. 非対応ファイル形式エラー */}
               <CatalogCard
                 index={2}
                 badge="Step 1 エラー"
                 badgeTone="rose"
-                title="非対応形式 .xlsx エラー"
-                description="Excelブック（.xlsx）などの非対応ファイル形式が指定された場合のエラーバナー。"
+                title="非対応ファイル形式エラー（.pdf / .xls 等）"
+                description="PDFや旧形式Excel（.xls）などの非対応ファイル形式が指定された場合のエラーバナー。"
                 onOpenModal={() => openScenario('err-xlsx')}
               >
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    対応していないファイル形式です。CSV / TSV / テキストファイルを選択するか、スプレッドシートのURLまたはコピー貼り付けをご利用ください。
+                    対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。
                   </span>
                 </div>
               </CatalogCard>
@@ -805,13 +812,13 @@ export const DevCsvImportGallery: React.FC = () => {
                 badge="Step 1 エラー (A3)"
                 badgeTone="rose"
                 title="空シートエラー（A3）"
-                description="取得したスプレッドシートタブのCSVが空だった場合のエラー。"
+                description="取得したシートのCSVが空だった場合のエラー。"
                 onOpenModal={() => openScenario('err-empty-sheet-a3')}
               >
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    スプレッドシートの内容が空でした。正しいシートタブのURLかご確認ください。
+                    スプレッドシートの内容が空でした。データが入っているシートのURLかご確認ください。
                   </span>
                 </div>
               </CatalogCard>
@@ -870,7 +877,7 @@ export const DevCsvImportGallery: React.FC = () => {
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <span>
                     <strong>所持チェック列を自動検出できませんでした。</strong>
-                    現在は「書かれている曲をすべて所持にする」設定になっています。チェック欄があるシートの場合は、下の設定から「所持チェックが入っている列」を選択してください。
+                    現在は「チェック欄なし（全曲を所持にする）」設定になっています。チェック欄があるシートの場合は、下の設定から「所持チェックが入っている列」を選択してください。
                   </span>
                 </div>
               </CatalogCard>
@@ -887,7 +894,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    一致する楽曲が0曲です。上の「読み込み設定を変更」からシートタブ・曲名列・見出し行の設定を見直してください。
+                    一致する楽曲が0曲です。上の「読み込み設定を変更」からシート・曲名列・見出し行の設定を見直してください。
                   </span>
                 </div>
               </CatalogCard>
@@ -918,33 +925,113 @@ export const DevCsvImportGallery: React.FC = () => {
                         <ChevronDown className="w-4 h-4" />
                       )}
                     </button>
-                    {catalogShowSkipped && (
-                      <div className="px-3.5 pb-3 space-y-1.5 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5 max-h-60 overflow-y-auto">
-                        {catalogSkippedRows.slice(0, 30).map((s) => (
-                          <div
-                            key={`${s.rowNumber}-${s.matchedTitle}`}
-                            className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/70"
-                          >
-                            <div className="min-w-0 flex items-center gap-1.5">
-                              <span className="font-mono text-amber-600 shrink-0">
-                                {s.rowNumber}行目:
-                              </span>
-                              <span className="truncate font-semibold text-slate-800">
-                                {s.matchedTitle}
-                              </span>
-                            </div>
-                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
-                              値: {s.rawOwned}
-                            </span>
-                          </div>
-                        ))}
-                        {catalogSkippedRows.length > 30 && (
-                          <div className="text-amber-700 font-semibold pt-1">
-                            他 {catalogSkippedRows.length - 30} 行...
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    {catalogShowSkipped && (() => {
+                      const totalSkipped = catalogSkippedRows.length;
+                      const totalSkippedPages = Math.max(
+                        1,
+                        Math.ceil(totalSkipped / STEP2_LIST_PAGE_SIZE)
+                      );
+                      const safeSkippedPage = Math.min(catalogSkippedPage, totalSkippedPages);
+                      const startIdx = (safeSkippedPage - 1) * STEP2_LIST_PAGE_SIZE;
+                      const pagedSkipped = catalogSkippedRows.slice(
+                        startIdx,
+                        startIdx + STEP2_LIST_PAGE_SIZE
+                      );
+                      const endNum = Math.min(startIdx + STEP2_LIST_PAGE_SIZE, totalSkipped);
+                      return (
+                        <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5 max-h-80 overflow-y-auto">
+                          {pagedSkipped.map((s) => {
+                            const overrideVal = catalogSkippedOverrides[s.rowNumber];
+                            const currentMode: 'skip' | 'owned' | 'unowned' =
+                              overrideVal === true
+                                ? 'owned'
+                                : overrideVal === false
+                                ? 'unowned'
+                                : 'skip';
+                            return (
+                              <div
+                                key={`${s.rowNumber}-${s.matchedTitle}`}
+                                className="bg-white px-2.5 py-2 rounded-xl border border-amber-200/70 space-y-2"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0 flex items-center gap-1.5">
+                                    <span className="font-mono text-amber-600 shrink-0">
+                                      {s.rowNumber}行目:
+                                    </span>
+                                    <span className="truncate font-semibold text-slate-800">
+                                      {s.matchedTitle}
+                                    </span>
+                                  </div>
+                                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
+                                    値: {s.rawOwned}
+                                  </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCatalogSkippedOverrides((prev) => {
+                                        const next = { ...prev };
+                                        delete next[s.rowNumber];
+                                        return next;
+                                      })
+                                    }
+                                    className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                      currentMode === 'skip'
+                                        ? 'bg-amber-500 text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-white/70'
+                                    }`}
+                                  >
+                                    スキップ
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCatalogSkippedOverrides((prev) => ({
+                                        ...prev,
+                                        [s.rowNumber]: true,
+                                      }))
+                                    }
+                                    className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                      currentMode === 'owned'
+                                        ? 'bg-emerald-600 text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-white/70'
+                                    }`}
+                                  >
+                                    所持にする
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setCatalogSkippedOverrides((prev) => ({
+                                        ...prev,
+                                        [s.rowNumber]: false,
+                                      }))
+                                    }
+                                    className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                      currentMode === 'unowned'
+                                        ? 'bg-slate-700 text-white shadow-xs'
+                                        : 'text-slate-600 hover:bg-white/70'
+                                    }`}
+                                  >
+                                    未所持にする
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          <ImportPagination
+                            currentPage={safeSkippedPage}
+                            totalPages={totalSkippedPages}
+                            startItem={startIdx + 1}
+                            endItem={endNum}
+                            unitLabel="行"
+                            tone="amber"
+                            onPageChange={(nextPage) => setCatalogSkippedPage(nextPage)}
+                          />
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* 置き換え済みフィードバック（一覧モード内での操作結果表示） */}
@@ -980,9 +1067,22 @@ export const DevCsvImportGallery: React.FC = () => {
                         <ChevronDown className="w-4 h-4" />
                       )}
                     </button>
-                    {catalogShowUnmatched && (
-                      <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5 max-h-96 overflow-y-auto">
-                        {catalogUnmatchedRows.slice(0, 50).map((u) => {
+                    {catalogShowUnmatched && (() => {
+                      const totalUnmatched = catalogUnmatchedRows.length;
+                      const totalUnmatchedPages = Math.max(
+                        1,
+                        Math.ceil(totalUnmatched / STEP2_LIST_PAGE_SIZE)
+                      );
+                      const safeUnmatchedPage = Math.min(catalogUnmatchedPage, totalUnmatchedPages);
+                      const startIdx = (safeUnmatchedPage - 1) * STEP2_LIST_PAGE_SIZE;
+                      const pagedUnmatched = catalogUnmatchedRows.slice(
+                        startIdx,
+                        startIdx + STEP2_LIST_PAGE_SIZE
+                      );
+                      const endNum = Math.min(startIdx + STEP2_LIST_PAGE_SIZE, totalUnmatched);
+                      return (
+                        <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5 max-h-96 overflow-y-auto">
+                          {pagedUnmatched.map((u) => {
                           const isEditing = catalogEditingTitle === u.rawTitle;
                           const assignedId = catalogOverrides[u.rawTitle];
                           return (
@@ -1118,13 +1218,22 @@ export const DevCsvImportGallery: React.FC = () => {
                             </div>
                           );
                         })}
-                        {catalogUnmatchedRows.length > 50 && (
-                          <div className="text-amber-700 font-semibold pt-1">
-                            他 {catalogUnmatchedRows.length - 50} 行...
-                          </div>
-                        )}
-                      </div>
-                    )}
+                        <ImportPagination
+                          currentPage={safeUnmatchedPage}
+                          totalPages={totalUnmatchedPages}
+                          startItem={startIdx + 1}
+                          endItem={endNum}
+                          unitLabel="行"
+                          tone="amber"
+                          onPageChange={(nextPage) => {
+                            setCatalogUnmatchedPage(nextPage);
+                            setCatalogEditingTitle(null);
+                            setCatalogOverrideSearch('');
+                          }}
+                        />
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </CatalogCard>
@@ -1153,8 +1262,8 @@ export const DevCsvImportGallery: React.FC = () => {
                 index={12}
                 badge="Step 3 大量データ上限"
                 badgeTone="sky"
-                title="変更プレビュー100件上限表示（変更 → 全曲 → 所持 → 未所持 タブ）"
-                description="120曲の新規所持差分を生成し、先頭100件表示＋「さらに表示する（残り 20 曲）」とタブ切替・検索を確認できます。"
+                title="変更プレビューのページ切り替え（変更 → 全曲 → 所持 → 未所持 タブ）"
+                description="120曲の新規所持差分を生成し、50曲/ページのページ切り替え（任意ページ選択対応）とタブ切替・検索を確認できます。"
                 onOpenModal={() => openScenario('bulk-step3')}
               >
                 <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
@@ -1168,23 +1277,27 @@ export const DevCsvImportGallery: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+                    <div className="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-xl text-[11px] sm:text-xs font-bold">
                       {[
                         {
                           id: 'changed' as const,
-                          label: `変更(${catalogBulkDiff.addedCount + catalogBulkDiff.removedCount})`,
+                          label: '変更',
+                          count: catalogBulkDiff.addedCount + catalogBulkDiff.removedCount,
                         },
                         {
                           id: 'all' as const,
-                          label: `全曲(${ALL_RECORDS.length})`,
+                          label: '全曲',
+                          count: ALL_RECORDS.length,
                         },
                         {
                           id: 'owned' as const,
-                          label: `所持(${catalogBulkDiff.nextOwnedCount})`,
+                          label: '所持',
+                          count: catalogBulkDiff.nextOwnedCount,
                         },
                         {
                           id: 'unowned' as const,
-                          label: `未所持(${ALL_RECORDS.length - catalogBulkDiff.nextOwnedCount})`,
+                          label: '未所持',
+                          count: ALL_RECORDS.length - catalogBulkDiff.nextOwnedCount,
                         },
                       ].map((t) => (
                         <button
@@ -1192,15 +1305,18 @@ export const DevCsvImportGallery: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setCatalogDiffTab(t.id);
-                            setCatalogVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+                            setCatalogDiffPage(1);
                           }}
-                          className={`min-h-[36px] py-1.5 px-1 rounded-lg transition-all cursor-pointer truncate ${
+                          className={`min-h-[38px] py-1 px-1 rounded-lg transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center sm:gap-0.5 leading-tight ${
                             catalogDiffTab === t.id
                               ? 'bg-white text-[#0d9488] shadow-xs'
                               : 'text-slate-600 hover:text-slate-800'
                           }`}
                         >
-                          {t.label}
+                          <span className="whitespace-nowrap">{t.label}</span>
+                          <span className="tabular-nums text-[10px] sm:text-xs opacity-90">
+                            ({t.count})
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -1212,7 +1328,7 @@ export const DevCsvImportGallery: React.FC = () => {
                         value={catalogDiffSearch}
                         onChange={(e) => {
                           setCatalogDiffSearch(e.target.value);
-                          setCatalogVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+                          setCatalogDiffPage(1);
                         }}
                         placeholder="曲名・よみがなで確認したい曲を検索..."
                         className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#33ccbb]/40"
@@ -1220,87 +1336,102 @@ export const DevCsvImportGallery: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                    {filteredCatalogDiffItems.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400">
-                        該当する楽曲がありません。
-                      </div>
-                    ) : (
+                  {(() => {
+                    const totalDiff = filteredCatalogDiffItems.length;
+                    const totalDiffPages = Math.max(
+                      1,
+                      Math.ceil(totalDiff / STEP3_DIFF_PAGE_SIZE)
+                    );
+                    const safeDiffPage = Math.min(catalogDiffPage, totalDiffPages);
+                    const diffStartIdx = (safeDiffPage - 1) * STEP3_DIFF_PAGE_SIZE;
+                    const pagedDiffItems = filteredCatalogDiffItems.slice(
+                      diffStartIdx,
+                      diffStartIdx + STEP3_DIFF_PAGE_SIZE
+                    );
+                    const diffEndNum = Math.min(diffStartIdx + STEP3_DIFF_PAGE_SIZE, totalDiff);
+                    return (
                       <>
-                        {filteredCatalogDiffItems.slice(0, catalogVisibleDiffCount).map((item) => {
-                          const unitShort = UNIT_METAS[item.record.unit]?.shortName ?? '';
-                          return (
-                            <div
-                              key={item.record.id}
-                              className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${
-                                item.status === 'added'
-                                  ? 'bg-emerald-50/40'
-                                  : item.status === 'removed'
-                                  ? 'bg-rose-50/40'
-                                  : ''
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border ${
-                                    item.afterOwned
-                                      ? 'bg-[#33ccbb] border-[#33ccbb] text-white'
-                                      : 'bg-white border-slate-300 text-transparent'
-                                  }`}
-                                  aria-hidden="true"
-                                >
-                                  <Check className="w-3 h-3 stroke-[3]" />
-                                </span>
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-slate-800 truncate">
-                                    {item.record.title}
-                                  </div>
-                                  <div className="text-[11px] text-slate-400">{unitShort}</div>
-                                </div>
-                              </div>
-
-                              <div className="shrink-0">
-                                {item.status === 'added' && (
-                                  <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                                    未所持 → 所持
-                                  </span>
-                                )}
-                                {item.status === 'removed' && (
-                                  <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                                    所持 → 未所持
-                                  </span>
-                                )}
-                                {item.status === 'kept_owned' && (
-                                  <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70">
-                                    所持（維持）
-                                  </span>
-                                )}
-                                {item.status === 'kept_unowned' && (
-                                  <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                                    未所持
-                                  </span>
-                                )}
-                              </div>
+                        <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                          {totalDiff === 0 ? (
+                            <div className="p-6 text-center text-xs text-slate-400">
+                              該当する楽曲がありません。
                             </div>
-                          );
-                        })}
-                        {filteredCatalogDiffItems.length > catalogVisibleDiffCount && (
-                          <div className="p-2.5 text-center bg-slate-50/70">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCatalogVisibleDiffCount((c) => c + INITIAL_VISIBLE_DIFF_COUNT)
-                              }
-                              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
-                            >
-                              さらに表示する（残り{' '}
-                              {filteredCatalogDiffItems.length - catalogVisibleDiffCount} 曲）
-                            </button>
+                          ) : (
+                            pagedDiffItems.map((item) => {
+                              const unitShort = UNIT_METAS[item.record.unit]?.shortName ?? '';
+                              return (
+                                <div
+                                  key={item.record.id}
+                                  className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${
+                                    item.status === 'added'
+                                      ? 'bg-emerald-50/40'
+                                      : item.status === 'removed'
+                                      ? 'bg-rose-50/40'
+                                      : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span
+                                      className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border ${
+                                        item.afterOwned
+                                          ? 'bg-[#33ccbb] border-[#33ccbb] text-white'
+                                          : 'bg-white border-slate-300 text-transparent'
+                                      }`}
+                                      aria-hidden="true"
+                                    >
+                                      <Check className="w-3 h-3 stroke-[3]" />
+                                    </span>
+                                    <div className="min-w-0">
+                                      <div className="font-semibold text-slate-800 truncate">
+                                        {item.record.title}
+                                      </div>
+                                      <div className="text-[11px] text-slate-400">{unitShort}</div>
+                                    </div>
+                                  </div>
+
+                                  <div className="shrink-0">
+                                    {item.status === 'added' && (
+                                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                        未所持 → 所持
+                                      </span>
+                                    )}
+                                    {item.status === 'removed' && (
+                                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                        所持 → 未所持
+                                      </span>
+                                    )}
+                                    {item.status === 'kept_owned' && (
+                                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70">
+                                        所持（維持）
+                                      </span>
+                                    )}
+                                    {item.status === 'kept_unowned' && (
+                                      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                        未所持
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        {totalDiffPages > 1 && (
+                          <div className="px-3 pb-2.5 bg-slate-50/80 border-t border-slate-200/80">
+                            <ImportPagination
+                              currentPage={safeDiffPage}
+                              totalPages={totalDiffPages}
+                              startItem={diffStartIdx + 1}
+                              endItem={diffEndNum}
+                              unitLabel="曲"
+                              tone="slate"
+                              onPageChange={(nextPage) => setCatalogDiffPage(nextPage)}
+                            />
                           </div>
                         )}
                       </>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
               </CatalogCard>
 
@@ -1357,14 +1488,17 @@ export const DevCsvImportGallery: React.FC = () => {
                 actionLabel="画面下部に実物を表示"
               >
                 <div className="flex justify-center py-2">
-                  <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-md w-full">
-                    <span className="flex-1 truncate">
+                  <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-xl w-full">
+                    <span className="flex-1 leading-snug break-words">
                       取り込み（追加のみ）を適用しました（所持: 15曲 → 135曲）
+                      <span className="text-slate-300 ml-1 whitespace-nowrap tabular-nums">
+                        （残り30秒）
+                      </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => openScenario('undo-toast')}
-                      className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95"
+                      className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
                     >
                       <Undo2 className="w-3.5 h-3.5" />
                       <span>元に戻す</span>
@@ -1372,7 +1506,7 @@ export const DevCsvImportGallery: React.FC = () => {
                     <button
                       type="button"
                       aria-label="閉じる"
-                      className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer"
+                      className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer shrink-0"
                     >
                       ✕
                     </button>
@@ -1443,10 +1577,13 @@ export const DevCsvImportGallery: React.FC = () => {
 
       {/* 本物と同一の 30秒 Undo スナックバー */}
       {undoToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60 max-w-md w-[92vw]">
-            <span className="flex-1 truncate">
-              {undoToast.message}（残り{undoToast.remainingSec}秒）
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5 duration-200 w-[92vw] max-w-xl">
+          <div className="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs border border-slate-700/60">
+            <span className="flex-1 leading-snug break-words">
+              {undoToast.message}
+              <span className="text-slate-300 ml-1 whitespace-nowrap tabular-nums">
+                （残り{undoToast.remainingSec}秒）
+              </span>
             </span>
             <button
               type="button"
@@ -1455,7 +1592,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 setUndoToast(null);
                 if (undoTimerRef.current) clearInterval(undoTimerRef.current);
               }}
-              className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95"
+              className="min-h-[36px] px-3.5 py-1.5 bg-[#33ccbb] hover:bg-[#2cb3a5] text-slate-900 font-bold rounded-xl flex items-center gap-1.5 transition-colors shrink-0 shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>元に戻す</span>
@@ -1467,7 +1604,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 if (undoTimerRef.current) clearInterval(undoTimerRef.current);
               }}
               aria-label="閉じる"
-              className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer"
+              className="min-w-[32px] min-h-[32px] text-slate-400 hover:text-white flex items-center justify-center rounded-lg cursor-pointer shrink-0"
             >
               ✕
             </button>

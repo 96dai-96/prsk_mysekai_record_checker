@@ -358,7 +358,7 @@ export const MenuView: React.FC<MenuViewProps> = ({
             className="px-4 py-2.5 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-2xs border border-emerald-200 cursor-pointer active:scale-95"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            <span>スプレッドシート・CSVから取り込み</span>
+            <span>スプレッドシート・Excel・CSVから取り込み</span>
           </button>
         </div>
       </div>

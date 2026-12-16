@@ -32,6 +32,8 @@ export interface CsvImportOptions {
   ownedColIndex: number;
   /** 未一致の元曲名（trim済み） -> 割り当て先 record.id の手動置き換えマップ */
   manualTitleOverrides?: Record<string, string>;
+  /** 所持列が判定不能だった行（元シート1始まり行番号） -> 所持(true) / 未所持(false) の手動設定マップ */
+  manualOwnedOverrides?: Record<number, boolean>;
   /** 各行に対応する元シートの 1 始まり行番号配列（省略時は index + 1） */
   rowNumbers?: number[];
 }
@@ -201,8 +203,7 @@ export function parseDelimitedTextWithRowNumbers(
       .filter((item) => item.text.trim().length > 0);
 
     const commaLines = nonEmptyLines.filter((item) => item.text.includes(',')).length;
-    const isMixedCommaSingleColumn =
-      nonEmptyLines.length > 0 && commaLines > 0 && commaLines < nonEmptyLines.length * 0.5;
+    const isMixedCommaSingleColumn = nonEmptyLines.length > 0 && commaLines > 0;
 
     if (isMixedCommaSingleColumn) {
       const lookup = buildRecordLookup(records);
@@ -480,6 +481,7 @@ export function detectImportColumns(
 
       const totalRecognized = trueCount + falseCount;
       const recognitionRatio = evalRows.length > 0 ? totalRecognized / evalRows.length : 0;
+      const unknownRatio = evalRows.length > 0 ? unknownCount / evalRows.length : 0;
 
       let score = 0;
       if (hasOwnedHeader) score += 100;
@@ -487,7 +489,8 @@ export function detectImportColumns(
         score += Math.round(recognitionRatio * 50) + (falseCount > 0 ? 15 : 0);
         if (unknownCount === 0) score += 20;
       }
-      score -= unknownCount * 5;
+      // 行数増加で青天井減点にならないよう未認識率ベースで減点
+      score -= Math.round(unknownRatio * 60);
 
       if (score > bestOwnedScore) {
         bestOwnedScore = score;
@@ -523,6 +526,7 @@ export function evaluateCsvImport(
   const lookup = buildRecordLookup(records);
   const recordById = new Map(records.map((r) => [r.id, r]));
   const overrides = options.manualTitleOverrides || {};
+  const ownedOverrides = options.manualOwnedOverrides || {};
   const rowNumbers = options.rowNumbers;
   const startIdx = options.hasHeader ? 1 : 0;
 
@@ -560,15 +564,21 @@ export function evaluateCsvImport(
     } else {
       const flag = parseOwnedFlag(rawOwned);
       if (flag === 'unknown') {
-        skippedRows.push({
-          rowNumber: sheetRowNumber,
-          rawTitle,
-          rawOwned,
-          matchedTitle: record.title,
-        });
-        continue;
+        const manualChoice = ownedOverrides[sheetRowNumber];
+        if (typeof manualChoice === 'boolean') {
+          isOwned = manualChoice;
+        } else {
+          skippedRows.push({
+            rowNumber: sheetRowNumber,
+            rawTitle,
+            rawOwned,
+            matchedTitle: record.title,
+          });
+          continue;
+        }
+      } else {
+        isOwned = flag === 'owned';
       }
-      isOwned = flag === 'owned';
     }
 
     if (matchedRecordById.has(record.id)) {
@@ -700,6 +710,11 @@ export function findCandidateRecordsForUnmatched(
   const normInput = normalizeTitleForMatch(rawTitle);
   if (!normInput) return [];
 
+  // カッコ内の補足テキスト（例: 「ヒバナ（表記違いテスト）」→「ヒバナ」）を除去した主要文字列
+  const strippedRaw = rawTitle.replace(/[（(【[][^）)】\]]*[）)】\]]/g, '').trim();
+  const normStripped = normalizeTitleForMatch(strippedRaw);
+  const hasDistinctStripped = normStripped.length >= 2 && normStripped !== normInput;
+
   const inputTokens = rawTitle
     .normalize('NFKC')
     .toLowerCase()
@@ -733,6 +748,17 @@ export function findCandidateRecordsForUnmatched(
       }
     } else if (normReading && (normReading.includes(normInput) || normInput.includes(normReading))) {
       score += Math.round(75 * lengthRatio);
+    }
+
+    // 1.5 カッコ内補足を除去した主要文字列での前方一致・部分一致ボーナス
+    if (hasDistinctStripped) {
+      if (normTitle === normStripped || normTitle.startsWith(normStripped)) {
+        score += 35;
+      } else if (normTitle.includes(normStripped)) {
+        score += 28;
+      } else if (normReading && normReading.startsWith(normStripped)) {
+        score += 28;
+      }
     }
 
     // 2. 分割トークンによる部分一致
@@ -815,11 +841,147 @@ export function hasExtractableSongs(csvText: string, records: RecordItem[]): boo
   return matchedCount >= requiredThreshold;
 }
 
+const ALLOWED_IMPORT_EXTENSIONS = ['.csv', '.tsv', '.txt', '.xlsx'];
+
+/**
+ * ファイル名が Excel（.xlsx）かどうかを判定する
+ */
+export function isXlsxFileName(fileName: string): boolean {
+  return fileName.trim().toLowerCase().endsWith('.xlsx');
+}
+
+/**
+ * アップロードファイルの拡張子が対応形式（.xlsx / .csv / .tsv / .txt）か検証する
+ * 非対応の場合は利用者向けエラーメッセージを返す
+ */
+export function validateImportFileName(fileName: string): string | null {
+  const trimmed = fileName.trim().toLowerCase();
+  const dotIdx = trimmed.lastIndexOf('.');
+  if (dotIdx === -1) return null;
+  const ext = trimmed.slice(dotIdx);
+  if (ext === '.xls') {
+    return '旧形式のExcelファイル（.xls）には対応していません。.xlsx または .csv で保存し直してからお試しください。';
+  }
+  if (!ALLOWED_IMPORT_EXTENSIONS.includes(ext)) {
+    return '対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。';
+  }
+  return null;
+}
+
+/**
+ * 2次元セル配列を RFC4180 準拠の CSV 文字列へ変換する（.xlsx 取り込み用）
+ */
+export function serializeRowsToCsv(
+  rows: (string | number | boolean | Date | null | undefined)[][]
+): string {
+  const formatCell = (val: string | number | boolean | Date | null | undefined): string => {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+    if (val instanceof Date) {
+      if (Number.isNaN(val.getTime())) return '';
+      const y = val.getFullYear();
+      const m = String(val.getMonth() + 1).padStart(2, '0');
+      const d = String(val.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return String(val);
+  };
+
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const text = formatCell(cell);
+          if (/[",\r\n]/.test(text)) {
+            return `"${text.replace(/"/g, '""')}"`;
+          }
+          return text;
+        })
+        .join(',')
+    )
+    .join('\n');
+}
+
+export interface DecodedXlsxSheet {
+  name: string;
+  csv: string;
+}
+
+/**
+ * Excel（.xlsx）ファイルを動的インポートした read-excel-file で読み込み、
+ * 全シートの名前と CSV テキスト一覧を返す（端末内完結・初回ロードへの影響なし）
+ */
+export async function decodeXlsxFile(
+  input: File | ArrayBuffer
+): Promise<{ sheets: DecodedXlsxSheet[] }> {
+  try {
+    const { default: readXlsxFile } = await import('read-excel-file/browser');
+    const rawSheets = await readXlsxFile(input);
+    const sheets: DecodedXlsxSheet[] = rawSheets.map((s, idx) => ({
+      name: s.sheet || `シート${idx + 1}`,
+      csv: serializeRowsToCsv(s.data),
+    }));
+    if (sheets.length === 0 || sheets.every((s) => !s.csv.trim())) {
+      throw new Error('EMPTY_XLSX');
+    }
+    return { sheets };
+  } catch (err) {
+    if (err instanceof Error && err.message === 'EMPTY_XLSX') {
+      throw new Error('選択されたExcelファイルの内容が空です。');
+    }
+    throw new Error(
+      'Excelファイル（.xlsx）を読み込めませんでした。ファイルが破損しているか、パスワード保護されていないかご確認ください。'
+    );
+  }
+}
+
+/**
+ * バイト列がバイナリファイル（Excel/ZIP/PDF/NULLバイト含有等）かどうかを判定する
+ */
+export function isBinaryBuffer(buffer: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(buffer);
+  if (bytes.length >= 4) {
+    // ZIP (xlsx/numbers 等): PK\x03\x04
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+      return true;
+    }
+    // PDF: %PDF
+    if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+      return true;
+    }
+    // 旧 Excel (.xls / OLE2): D0 CF 11 E0
+    if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
+      return true;
+    }
+  }
+  const checkLen = Math.min(bytes.length, 8192);
+  for (let i = 0; i < checkLen; i++) {
+    if (bytes[i] === 0x00) return true;
+  }
+  return false;
+}
+
+/**
+ * 入力文字列に有効な GoogleスプレッドシートURL（https://docs.google.com/spreadsheets/...）が含まれるか事前検証する
+ */
+export function isValidGoogleSheetUrlInput(input: string): boolean {
+  return /https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/(?:e\/[a-zA-Z0-9-_]+|[a-zA-Z0-9-_]+)/i.test(
+    input.trim()
+  );
+}
+
 /**
  * アップロードされた CSV / TSV ファイルを UTF-8（失敗時は Shift-JIS）でデコードする
  */
 export async function decodeUploadedFile(file: File): Promise<string> {
+  const nameError = validateImportFileName(file.name);
+  if (nameError) {
+    throw new Error(nameError);
+  }
   const buffer = await file.arrayBuffer();
+  if (isBinaryBuffer(buffer)) {
+    throw new Error('対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。');
+  }
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   } catch {

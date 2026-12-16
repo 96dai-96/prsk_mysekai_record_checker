@@ -31,9 +31,14 @@ import {
   searchRecordsByQuery,
   parseOwnedFlag,
   decodeUploadedFile,
+  decodeXlsxFile,
+  isXlsxFileName,
+  validateImportFileName,
+  isValidGoogleSheetUrlInput,
   type CsvImportApplyMode,
 } from '../utils/csvImportUtils';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+import { ImportPagination } from './ImportPagination';
 
 /** 開発用UIカタログ（DevCsvImportGallery）から初期状態を注入するためのプリセット */
 export interface CsvImportDevPreset {
@@ -76,7 +81,10 @@ interface CsvImportModalProps {
 type Step = 1 | 2 | 3;
 type DiffFilterTab = 'changed' | 'all' | 'owned' | 'unowned';
 
-const INITIAL_VISIBLE_DIFF_COUNT = 100;
+/** Step 2（未一致・スキップ行）の1ページ表示件数（操作UIがあるため抑えめに設定） */
+const STEP2_LIST_PAGE_SIZE = 20;
+/** Step 3（各楽曲チェック状況プレビュー）の1ページ表示件数 */
+const STEP3_DIFF_PAGE_SIZE = 50;
 const GOOGLE_SHEET_URL_REGEX = /https:\/\/docs\.google\.com\/spreadsheets\/[^\s"'<>]+/i;
 
 /** 開発用プリセットから初期ステートを計算する（useEffect 内の同期 setState を避けるため） */
@@ -188,8 +196,10 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     initialDev.sheetTabs
   );
   const [activeSheetGid, setActiveSheetGid] = useState<string | null>(initialDev.activeSheetGid);
+  const [localSheetCsvMap, setLocalSheetCsvMap] = useState<Record<string, string>>({});
   const [tabsFetchFailed, setTabsFetchFailed] = useState(initialDev.tabsFetchFailed);
   const [isFetchingSheet, setIsFetchingSheet] = useState(false);
+  const [isReadingFile, setIsReadingFile] = useState(false);
   const [fetchProgressText, setFetchProgressText] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(initialDev.errorMsg);
@@ -205,7 +215,10 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
   const [showImportSettings, setShowImportSettings] = useState(initialDev.showImportSettings);
   const [showUnmatchedList, setShowUnmatchedList] = useState(initialDev.showUnmatchedList);
   const [showSkippedList, setShowSkippedList] = useState(initialDev.showSkippedList);
+  const [unmatchedPage, setUnmatchedPage] = useState(1);
+  const [skippedPage, setSkippedPage] = useState(1);
   const [manualTitleOverrides, setManualTitleOverrides] = useState<Record<string, string>>({});
+  const [manualOwnedOverrides, setManualOwnedOverrides] = useState<Record<number, boolean>>({});
   const [editingUnmatchedTitle, setEditingUnmatchedTitle] = useState<string | null>(null);
   const [overrideSearchQuery, setOverrideSearchQuery] = useState('');
 
@@ -213,7 +226,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
   const [applyMode, setApplyMode] = useState<CsvImportApplyMode>(initialDev.applyMode);
   const [diffTab, setDiffTab] = useState<DiffFilterTab>('changed');
   const [diffSearch, setDiffSearch] = useState('');
-  const [visibleDiffCount, setVisibleDiffCount] = useState(INITIAL_VISIBLE_DIFF_COUNT);
+  const [diffPage, setDiffPage] = useState(1);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -226,8 +239,10 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     setSheetUrl('');
     setSheetTabs([]);
     setActiveSheetGid(null);
+    setLocalSheetCsvMap({});
     setTabsFetchFailed(false);
     setIsFetchingSheet(false);
+    setIsReadingFile(false);
     setFetchProgressText(null);
     setErrorMsg(null);
     setShowCloseConfirm(false);
@@ -237,13 +252,16 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     setShowImportSettings(false);
     setShowUnmatchedList(false);
     setShowSkippedList(false);
+    setUnmatchedPage(1);
+    setSkippedPage(1);
     setManualTitleOverrides({});
+    setManualOwnedOverrides({});
     setEditingUnmatchedTitle(null);
     setOverrideSearchQuery('');
     setApplyMode('merge');
     setDiffTab('changed');
     setDiffSearch('');
-    setVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+    setDiffPage(1);
     onClose();
   }, [onClose]);
 
@@ -292,7 +310,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       if (parsedWithLineNumbers.length === 0) {
         setErrorMsg(
           source === 'url'
-            ? 'シート内に取り込めるデータ行が見つかりませんでした。別のシートタブまたは共有設定をご確認ください。'
+            ? 'シート内に取り込めるデータ行が見つかりませんでした。別のシートまたは共有設定をご確認ください。'
             : '取り込めるデータ行が見つかりませんでした。入力内容やファイル形式をご確認ください。'
         );
         return;
@@ -319,7 +337,10 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       setShowImportSettings(initialMatched === 0 || suggestion.ownedColumnNotFound);
       setShowUnmatchedList(false);
       setShowSkippedList(false);
+      setUnmatchedPage(1);
+      setSkippedPage(1);
       setManualTitleOverrides({});
+      setManualOwnedOverrides({});
       setEditingUnmatchedTitle(null);
       setOverrideSearchQuery('');
       setStep(2);
@@ -343,6 +364,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     const trimmed = (explicitUrl ?? sheetUrl).trim();
     if (!trimmed) {
       setErrorMsg('Googleスプレッドシートの共有URLを入力してください。');
+      return;
+    }
+    if (!isValidGoogleSheetUrlInput(trimmed)) {
+      setErrorMsg(
+        'GoogleスプレッドシートのURL形式が正しくありません。「https://docs.google.com/spreadsheets/d/...」のURLを貼り付けてください。'
+      );
       return;
     }
 
@@ -422,7 +449,9 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       }
 
       setActiveSheetGid(selectedGid);
-      setRawText(selectedCsv);
+      setLocalSheetCsvMap({});
+      // URL取得したCSV全文が「戻る」後の下部テキスト欄に残らないようクリア
+      setRawText('');
       setFileName(null);
       parseAndProceedToStep2(selectedCsv, 'url');
     } catch (err) {
@@ -458,6 +487,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       setFileName(null);
       setSheetTabs([]);
       setActiveSheetGid(null);
+      setLocalSheetCsvMap({});
       setTabsFetchFailed(false);
     } catch {
       setErrorMsg(
@@ -466,9 +496,56 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     }
   };
 
-  // ファイル読み込み処理（UTF-8 / Shift-JIS 自動判別）
+  // ファイル読み込み処理（拡張子・バイナリ検証＋.xlsx複数シート対応＋UTF-8 / Shift-JIS 自動判別）
   const handleFileSelected = async (file: File) => {
     setErrorMsg(null);
+    const fileNameError = validateImportFileName(file.name);
+    if (fileNameError) {
+      setErrorMsg(fileNameError);
+      return;
+    }
+
+    // Excel（.xlsx）ファイルの場合は動的インポートで全シート読み込み＆自動走査
+    if (isXlsxFileName(file.name)) {
+      setIsReadingFile(true);
+      try {
+        const { sheets } = await decodeXlsxFile(file);
+        const tabs = sheets.map((s, idx) => ({ name: s.name, gid: String(idx) }));
+        const csvMap: Record<string, string> = {};
+        sheets.forEach((s, idx) => {
+          csvMap[String(idx)] = s.csv;
+        });
+
+        // 1枚目から順に自動走査し、最初に抽出可能なシートを採用
+        let selectedIdx = 0;
+        for (let i = 0; i < sheets.length; i++) {
+          if (hasExtractableSongs(sheets[i].csv, records)) {
+            selectedIdx = i;
+            break;
+          }
+        }
+
+        const selectedGid = String(selectedIdx);
+        setSheetTabs(tabs);
+        setLocalSheetCsvMap(csvMap);
+        setActiveSheetGid(selectedGid);
+        setTabsFetchFailed(false);
+        setFileName(file.name);
+        setRawText('');
+        parseAndProceedToStep2(sheets[selectedIdx].csv, 'file');
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Excelファイル（.xlsx）の読み込みに失敗しました。'
+        );
+      } finally {
+        setIsReadingFile(false);
+      }
+      return;
+    }
+
+    setIsReadingFile(true);
     try {
       const decoded = await decodeUploadedFile(file);
       if (!decoded.trim()) {
@@ -479,16 +556,31 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       setFileName(file.name);
       setSheetTabs([]);
       setActiveSheetGid(null);
+      setLocalSheetCsvMap({});
       setTabsFetchFailed(false);
-    } catch {
-      setErrorMsg('ファイルの読み込みに失敗しました。CSV または TSV ファイルを選択してください。');
+      // .xlsx と同様にファイル選択直後に Step 2 へ自動遷移
+      parseAndProceedToStep2(decoded, 'file');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : 'ファイルの読み込みに失敗しました。Excel（.xlsx）または CSV / TSV ファイルを選択してください。'
+      );
+    } finally {
+      setIsReadingFile(false);
     }
   };
 
-  // Step 1 フッターの「次へ」：テキストがあればパース、URLのみ入力時はURL取り込みを実行
+  const hasLoadedLocalXlsx =
+    activeSheetGid !== null &&
+    Object.prototype.hasOwnProperty.call(localSheetCsvMap, activeSheetGid);
+
+  // Step 1 フッターの「次へ」：テキスト・読み込み済み .xlsx・URL の順で Step 2 へ遷移
   const handleStep1Next = () => {
     if (rawText.trim()) {
       parseAndProceedToStep2(rawText, fileName ? 'file' : 'text');
+    } else if (hasLoadedLocalXlsx && activeSheetGid !== null) {
+      parseAndProceedToStep2(localSheetCsvMap[activeSheetGid], 'file');
     } else if (sheetUrl.trim()) {
       void handleFetchGoogleSheet();
     }
@@ -505,7 +597,31 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     });
   }, [parsedRows, hasHeader]);
 
-  // プレビュー評価結果
+  // 判定不能だった元の行一覧（手動設定後も同じ位置で 所持 / 未所持 / スキップ を切り替えられるよう保持）
+  const rawSkippedRows = useMemo(() => {
+    if (parsedRows.length === 0) return [];
+    return evaluateCsvImport(
+      parsedRows,
+      {
+        hasHeader,
+        titleColIndex,
+        ownedColIndex,
+        manualTitleOverrides,
+        rowNumbers: parsedRowNumbers,
+      },
+      records
+    ).skippedRows;
+  }, [
+    parsedRows,
+    parsedRowNumbers,
+    hasHeader,
+    titleColIndex,
+    ownedColIndex,
+    manualTitleOverrides,
+    records,
+  ]);
+
+  // プレビュー評価結果（手動の曲名置き換え・所持状態設定を反映）
   const preview = useMemo(() => {
     if (parsedRows.length === 0) return null;
     return evaluateCsvImport(
@@ -515,6 +631,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
         titleColIndex,
         ownedColIndex,
         manualTitleOverrides,
+        manualOwnedOverrides,
         rowNumbers: parsedRowNumbers,
       },
       records
@@ -526,8 +643,20 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
     titleColIndex,
     ownedColIndex,
     manualTitleOverrides,
+    manualOwnedOverrides,
     records,
   ]);
+
+  const handleSetSkippedOwnedOverride = (rowNumber: number, value: boolean | null) => {
+    setManualOwnedOverrides((prev) => {
+      if (value === null) {
+        const next = { ...prev };
+        delete next[rowNumber];
+        return next;
+      }
+      return { ...prev, [rowNumber]: value };
+    });
+  };
 
   const recordById = useMemo(
     () => new Map(records.map((r) => [r.id, r])),
@@ -670,7 +799,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             <div className="min-w-0">
               <h3
                 id="csv-import-modal-title"
-                className="font-bold text-sm sm:text-base text-slate-800 truncate"
+                className="font-bold text-[13px] sm:text-base leading-tight text-slate-800"
               >
                 スプレッドシート・CSVから一括取り込み
               </h3>
@@ -808,6 +937,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                     if (fileName) setFileName(null);
                     setSheetTabs([]);
                     setActiveSheetGid(null);
+                    setLocalSheetCsvMap({});
                     setTabsFetchFailed(false);
                     setErrorMsg(null);
                   }}
@@ -864,7 +994,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
+                  accept=".xlsx,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values,text/plain"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -875,12 +1005,21 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                   }}
                 />
                 <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
-                  <Upload className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>
-                    {fileName
-                      ? `選択中: ${fileName}`
-                      : 'CSVファイルを選択・ドロップ（Excel・スプレッドシート対応）'}
-                  </span>
+                  {isReadingFile ? (
+                    <>
+                      <Loader2 className="w-4 h-4 text-[#0d9488] animate-spin shrink-0" />
+                      <span>ファイルを読み込み中...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span>
+                        {fileName
+                          ? `選択中: ${fileName}`
+                          : 'Excel（.xlsx）・CSVファイルを選択・ドロップ'}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -898,24 +1037,30 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
           {step === 2 && preview && (
             <>
               {/* リアルタイム照合結果サマリー */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-2xl p-3 bg-emerald-50 border border-emerald-200/80 text-center">
-                  <div className="text-xs font-bold text-emerald-700">一致（所持）</div>
-                  <div className="text-lg sm:text-xl font-extrabold text-emerald-800 mt-0.5">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-2xl p-2.5 sm:p-3 bg-emerald-50 border border-emerald-200/80 text-center">
+                  <div className="text-[11px] sm:text-xs font-bold text-emerald-700 whitespace-nowrap">
+                    一致（所持）
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-emerald-800 mt-0.5 tabular-nums">
                     {preview.matchedOwned.length}
                     <span className="text-xs font-semibold ml-0.5">曲</span>
                   </div>
                 </div>
-                <div className="rounded-2xl p-3 bg-slate-50 border border-slate-200 text-center">
-                  <div className="text-xs font-bold text-slate-600">一致（未所持）</div>
-                  <div className="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5">
+                <div className="rounded-2xl p-2.5 sm:p-3 bg-slate-50 border border-slate-200 text-center">
+                  <div className="text-[11px] sm:text-xs font-bold text-slate-600 whitespace-nowrap">
+                    一致（未所持）
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5 tabular-nums">
                     {preview.matchedUnowned.length}
                     <span className="text-xs font-semibold ml-0.5">曲</span>
                   </div>
                 </div>
-                <div className="rounded-2xl p-3 bg-amber-50 border border-amber-200/80 text-center">
-                  <div className="text-xs font-bold text-amber-700">未一致</div>
-                  <div className="text-lg sm:text-xl font-extrabold text-amber-800 mt-0.5">
+                <div className="rounded-2xl p-2.5 sm:p-3 bg-amber-50 border border-amber-200/80 text-center">
+                  <div className="text-[11px] sm:text-xs font-bold text-amber-700 whitespace-nowrap">
+                    未一致
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-amber-800 mt-0.5 tabular-nums">
                     {preview.unmatchedRows.length}
                     <span className="text-xs font-semibold ml-0.5">行</span>
                   </div>
@@ -961,7 +1106,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <span>
                     <strong>所持チェック列を自動検出できませんでした。</strong>
-                    現在は「書かれている曲をすべて所持にする」設定になっています。チェック欄があるシートの場合は、下の設定から「所持チェックが入っている列」を選択してください。
+                    現在は「チェック欄なし（全曲を所持にする）」設定になっています。チェック欄があるシートの場合は、下の設定から「所持チェックが入っている列」を選択してください。
                   </span>
                 </div>
               )}
@@ -1008,16 +1153,20 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                       <div className="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
                           <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>読み込むシートタブ</span>
+                          <span>読み込むシート</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <select
-                            aria-label="読み込むシートタブ"
+                            aria-label="読み込むシート"
                             value={activeSheetGid ?? sheetTabs[0]?.gid ?? ''}
                             disabled={isFetchingSheet}
                             onChange={(e) => {
                               const nextGid = e.target.value;
-                              if (nextGid) {
+                              if (!nextGid) return;
+                              if (Object.prototype.hasOwnProperty.call(localSheetCsvMap, nextGid)) {
+                                setActiveSheetGid(nextGid);
+                                parseAndProceedToStep2(localSheetCsvMap[nextGid], 'file');
+                              } else {
                                 void handleFetchGoogleSheet(nextGid);
                               }
                             }}
@@ -1043,7 +1192,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                           <input
                             type="checkbox"
                             checked={hasHeader}
-                            onChange={(e) => setHasHeader(e.target.checked)}
+                            onChange={(e) => {
+                              setHasHeader(e.target.checked);
+                              setManualOwnedOverrides({});
+                              setUnmatchedPage(1);
+                              setSkippedPage(1);
+                            }}
                             className="w-4 h-4 rounded border-slate-300 text-[#0d9488] focus:ring-[#33ccbb]"
                           />
                           <span>1行目を見出し（項目名）として除外する</span>
@@ -1063,8 +1217,11 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                             value={titleColIndex}
                             onChange={(e) => {
                               setTitleColIndex(Number(e.target.value));
-                              // 曲名列を変更したら古い手動置き換えをリセット
+                              // 曲名列を変更したら古い手動置き換え・手動チェック設定・ページ番号をリセット
                               setManualTitleOverrides({});
+                              setManualOwnedOverrides({});
+                              setUnmatchedPage(1);
+                              setSkippedPage(1);
                               setEditingUnmatchedTitle(null);
                               setOverrideSearchQuery('');
                             }}
@@ -1088,11 +1245,15 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                           <select
                             id="csv-owned-col"
                             value={ownedColIndex}
-                            onChange={(e) => setOwnedColIndex(Number(e.target.value))}
+                            onChange={(e) => {
+                              setOwnedColIndex(Number(e.target.value));
+                              setManualOwnedOverrides({});
+                              setSkippedPage(1);
+                            }}
                             className="w-full min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#33ccbb]/40"
                           >
                             <option value={-1}>
-                              チェック欄なし（書かれている曲をすべて所持にする）
+                              チェック欄なし（全曲を所持にする）
                             </option>
                             {columnHeaders.map((label, idx) => (
                               <option key={idx} value={idx}>
@@ -1107,101 +1268,191 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 )}
               </div>
 
-              {/* データ先頭プレビュー表 */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold text-slate-500">
-                  読み込みデータ先頭プレビュー（最大5行）
-                </div>
-                <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                  <table className="w-full text-xs text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-100 text-slate-600">
-                        {columnHeaders.slice(0, 8).map((h, idx) => (
-                          <th
-                            key={idx}
-                            className={`px-2.5 py-2 border-b border-slate-200 whitespace-nowrap font-bold ${
-                              idx === titleColIndex
-                                ? 'bg-[#33ccbb]/15 text-[#0d9488]'
-                                : idx === ownedColIndex
-                                ? 'bg-emerald-100/80 text-emerald-800'
-                                : ''
-                            }`}
-                          >
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sampleRows.map((row, rIdx) => (
-                        <tr key={rIdx} className="border-b last:border-b-0 border-slate-100">
-                          {columnHeaders.slice(0, 8).map((_, cIdx) => (
-                            <td
-                              key={cIdx}
-                              className={`px-2.5 py-2 whitespace-nowrap max-w-[180px] truncate ${
-                                cIdx === titleColIndex
-                                  ? 'bg-[#33ccbb]/5 font-semibold text-slate-800'
-                                  : cIdx === ownedColIndex
-                                  ? 'bg-emerald-50/50 font-medium text-emerald-700'
-                                  : 'text-slate-500'
-                              }`}
-                            >
-                              {row[cIdx] ?? ''}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* 判定不能でスキップされた行の折りたたみ一覧 */}
-              {preview.skippedRows.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/40 overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowSkippedList((v) => !v)}
-                    className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-amber-800 hover:bg-amber-100/50 transition-colors cursor-pointer"
-                  >
-                    <span>
-                      所持・未所持を判別できなかった行を確認（{preview.skippedRows.length}行）
-                    </span>
-                    {showSkippedList ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
-                    )}
-                  </button>
-                  {showSkippedList && (
-                    <div className="px-3.5 pb-3 space-y-1.5 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5">
-                      {preview.skippedRows.slice(0, 30).map((s) => (
-                        <div
-                          key={`${s.rowNumber}-${s.rawTitle}`}
-                          className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-200/70"
-                        >
-                          <div className="min-w-0 flex items-center gap-1.5">
-                            <span className="font-mono text-amber-600 shrink-0">
-                              {s.rowNumber}行目:
-                            </span>
-                            <span className="truncate font-semibold text-slate-800">
-                              {s.matchedTitle}
-                            </span>
-                          </div>
-                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
-                            値: {s.rawOwned}
-                          </span>
-                        </div>
-                      ))}
-                      {preview.skippedRows.length > 30 && (
-                        <div className="text-amber-700 font-semibold pt-1">
-                          他 {preview.skippedRows.length - 30} 行...
-                        </div>
-                      )}
+              {/* データ先頭プレビュー表（9列目以降の選択列も含めて横スクロール表示） */}
+              {(() => {
+                const baseIndices = columnHeaders.slice(0, 20).map((_, idx) => idx);
+                const extraIndices = [titleColIndex, ownedColIndex].filter(
+                  (idx) => idx >= 20 && idx < columnHeaders.length
+                );
+                const previewColIndices = Array.from(new Set([...baseIndices, ...extraIndices])).sort(
+                  (a, b) => a - b
+                );
+                return (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-bold text-slate-500">
+                      読み込みデータ先頭プレビュー（最大5行）
                     </div>
-                  )}
-                </div>
-              )}
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-600">
+                            {previewColIndices.map((idx) => (
+                              <th
+                                key={idx}
+                                className={`px-2.5 py-2 border-b border-slate-200 whitespace-nowrap font-bold ${
+                                  idx === titleColIndex
+                                    ? 'bg-[#33ccbb]/15 text-[#0d9488]'
+                                    : idx === ownedColIndex
+                                    ? 'bg-emerald-100/80 text-emerald-800'
+                                    : ''
+                                }`}
+                              >
+                                {columnHeaders[idx]}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sampleRows.map((row, rIdx) => (
+                            <tr key={rIdx} className="border-b last:border-b-0 border-slate-100">
+                              {previewColIndices.map((cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  className={`px-2.5 py-2 whitespace-nowrap max-w-[180px] truncate ${
+                                    cIdx === titleColIndex
+                                      ? 'bg-[#33ccbb]/5 font-semibold text-slate-800'
+                                      : cIdx === ownedColIndex
+                                      ? 'bg-emerald-50/50 font-medium text-emerald-700'
+                                      : 'text-slate-500'
+                                  }`}
+                                >
+                                  {row[cIdx] ?? ''}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* 判定不能でスキップされた行の折りたたみ一覧（手動で 所持 / 未所持 / スキップ を選択可能） */}
+              {rawSkippedRows.length > 0 && (() => {
+                const allSkippedResolved = preview.skippedRows.length === 0;
+                return (
+                  <div
+                    className={`rounded-xl border overflow-hidden ${
+                      allSkippedResolved
+                        ? 'border-emerald-200 bg-emerald-50/40'
+                        : 'border-amber-200 bg-amber-50/40'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setShowSkippedList((v) => !v)}
+                      className={`w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer ${
+                        allSkippedResolved
+                          ? 'text-emerald-800 hover:bg-emerald-100/50'
+                          : 'text-amber-800 hover:bg-amber-100/50'
+                      }`}
+                    >
+                      <span className="text-left">
+                        {allSkippedResolved
+                          ? `所持・未所持を判別できなかった行（全${rawSkippedRows.length}行 設定済み）`
+                          : `所持・未所持を判別できなかった行を確認・設定（残りスキップ ${preview.skippedRows.length}行 / 全${rawSkippedRows.length}行）`}
+                      </span>
+                      {showSkippedList ? (
+                        <ChevronUp className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0" />
+                      )}
+                    </button>
+                  {showSkippedList && (() => {
+                    const totalSkipped = rawSkippedRows.length;
+                    const totalSkippedPages = Math.max(
+                      1,
+                      Math.ceil(totalSkipped / STEP2_LIST_PAGE_SIZE)
+                    );
+                    const safeSkippedPage = Math.min(skippedPage, totalSkippedPages);
+                    const startIdx = (safeSkippedPage - 1) * STEP2_LIST_PAGE_SIZE;
+                    const pagedSkipped = rawSkippedRows.slice(
+                      startIdx,
+                      startIdx + STEP2_LIST_PAGE_SIZE
+                    );
+                    const endNum = Math.min(startIdx + STEP2_LIST_PAGE_SIZE, totalSkipped);
+                    return (
+                      <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5">
+                        {pagedSkipped.map((s) => {
+                          const overrideVal = manualOwnedOverrides[s.rowNumber];
+                          const currentMode: 'skip' | 'owned' | 'unowned' =
+                            overrideVal === true
+                              ? 'owned'
+                              : overrideVal === false
+                              ? 'unowned'
+                              : 'skip';
+                          return (
+                            <div
+                              key={`${s.rowNumber}-${s.rawTitle}`}
+                              className="bg-white px-2.5 py-2 rounded-xl border border-amber-200/70 space-y-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0 flex items-center gap-1.5">
+                                  <span className="font-mono text-amber-600 shrink-0">
+                                    {s.rowNumber}行目:
+                                  </span>
+                                  <span className="truncate font-semibold text-slate-800">
+                                    {s.matchedTitle}
+                                  </span>
+                                </div>
+                                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-[11px] shrink-0">
+                                  値: {s.rawOwned}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-[11px] font-bold">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetSkippedOwnedOverride(s.rowNumber, null)}
+                                  className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                    currentMode === 'skip'
+                                      ? 'bg-amber-500 text-white shadow-xs'
+                                      : 'text-slate-600 hover:bg-white/70'
+                                  }`}
+                                >
+                                  スキップ
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetSkippedOwnedOverride(s.rowNumber, true)}
+                                  className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                    currentMode === 'owned'
+                                      ? 'bg-emerald-600 text-white shadow-xs'
+                                      : 'text-slate-600 hover:bg-white/70'
+                                  }`}
+                                >
+                                  所持にする
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetSkippedOwnedOverride(s.rowNumber, false)}
+                                  className={`min-h-[34px] py-1 px-2 rounded-md transition-colors cursor-pointer ${
+                                    currentMode === 'unowned'
+                                      ? 'bg-slate-700 text-white shadow-xs'
+                                      : 'text-slate-600 hover:bg-white/70'
+                                  }`}
+                                >
+                                  未所持にする
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                        <ImportPagination
+                          currentPage={safeSkippedPage}
+                          totalPages={totalSkippedPages}
+                          startItem={startIdx + 1}
+                          endItem={endNum}
+                          unitLabel="行"
+                          tone="amber"
+                          onPageChange={(nextPage) => setSkippedPage(nextPage)}
+                        />
+                      </div>
+                    );
+                  })()}
+                  </div>
+                );
+              })()}
 
               {/* 手動で置き換え済みの楽曲一覧 */}
               {Object.keys(manualTitleOverrides).length > 0 && (
@@ -1257,9 +1508,22 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                       <ChevronDown className="w-4 h-4" />
                     )}
                   </button>
-                  {showUnmatchedList && (
-                    <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5">
-                      {preview.unmatchedRows.slice(0, 50).map((u) => {
+                  {showUnmatchedList && (() => {
+                    const totalUnmatched = preview.unmatchedRows.length;
+                    const totalUnmatchedPages = Math.max(
+                      1,
+                      Math.ceil(totalUnmatched / STEP2_LIST_PAGE_SIZE)
+                    );
+                    const safeUnmatchedPage = Math.min(unmatchedPage, totalUnmatchedPages);
+                    const startIdx = (safeUnmatchedPage - 1) * STEP2_LIST_PAGE_SIZE;
+                    const pagedUnmatched = preview.unmatchedRows.slice(
+                      startIdx,
+                      startIdx + STEP2_LIST_PAGE_SIZE
+                    );
+                    const endNum = Math.min(startIdx + STEP2_LIST_PAGE_SIZE, totalUnmatched);
+                    return (
+                      <div className="px-3 pb-3 space-y-2 text-xs text-amber-900 border-t border-amber-200/70 pt-2.5">
+                        {pagedUnmatched.map((u) => {
                         const isEditing = editingUnmatchedTitle === u.rawTitle;
                         const flag = ownedColIndex < 0 ? 'owned' : parseOwnedFlag(u.rawOwned);
                         return (
@@ -1288,6 +1552,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                               </div>
                               <button
                                 type="button"
+                                aria-label={isEditing ? '置き換え検索を閉じる' : undefined}
                                 onClick={() => {
                                   if (isEditing) {
                                     setEditingUnmatchedTitle(null);
@@ -1380,13 +1645,22 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                           </div>
                         );
                       })}
-                      {preview.unmatchedRows.length > 50 && (
-                        <div className="text-amber-700 font-semibold pt-1">
-                          他 {preview.unmatchedRows.length - 50} 行...
-                        </div>
-                      )}
-                    </div>
-                  )}
+                        <ImportPagination
+                          currentPage={safeUnmatchedPage}
+                          totalPages={totalUnmatchedPages}
+                          startItem={startIdx + 1}
+                          endItem={endNum}
+                          unitLabel="行"
+                          tone="amber"
+                          onPageChange={(nextPage) => {
+                            setUnmatchedPage(nextPage);
+                            setEditingUnmatchedTitle(null);
+                            setOverrideSearchQuery('');
+                          }}
+                        />
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1394,7 +1668,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
-                    一致する楽曲が0曲です。上の「読み込み設定を変更」からシートタブ・曲名列・見出し行の設定を見直してください。
+                    一致する楽曲が0曲です。上の「読み込み設定を変更」からシート・曲名列・見出し行の設定を見直してください。
                   </span>
                 </div>
               )}
@@ -1549,23 +1823,27 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                   </div>
 
                   {/* タブ切り替え（左から：変更・全曲・所持・未所持） */}
-                  <div className="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+                  <div className="grid grid-cols-4 gap-1 bg-slate-200/70 p-1 rounded-xl text-[11px] sm:text-xs font-bold">
                     {[
                       {
                         id: 'changed' as const,
-                        label: `変更(${appliedResult.addedCount + appliedResult.removedCount})`,
+                        label: '変更',
+                        count: appliedResult.addedCount + appliedResult.removedCount,
                       },
                       {
                         id: 'all' as const,
-                        label: `全曲(${records.length})`,
+                        label: '全曲',
+                        count: records.length,
                       },
                       {
                         id: 'owned' as const,
-                        label: `所持(${appliedResult.nextOwnedCount})`,
+                        label: '所持',
+                        count: appliedResult.nextOwnedCount,
                       },
                       {
                         id: 'unowned' as const,
-                        label: `未所持(${records.length - appliedResult.nextOwnedCount})`,
+                        label: '未所持',
+                        count: records.length - appliedResult.nextOwnedCount,
                       },
                     ].map((t) => (
                       <button
@@ -1573,15 +1851,18 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                         type="button"
                         onClick={() => {
                           setDiffTab(t.id);
-                          setVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+                          setDiffPage(1);
                         }}
-                        className={`min-h-[36px] py-1.5 px-1 rounded-lg transition-all cursor-pointer truncate ${
+                        className={`min-h-[38px] py-1 px-1 rounded-lg transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center sm:gap-0.5 leading-tight ${
                           diffTab === t.id
                             ? 'bg-white text-[#0d9488] shadow-xs'
                             : 'text-slate-600 hover:text-slate-800'
                         }`}
                       >
-                        {t.label}
+                        <span className="whitespace-nowrap">{t.label}</span>
+                        <span className="tabular-nums text-[10px] sm:text-xs opacity-90">
+                          ({t.count})
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1594,7 +1875,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                       value={diffSearch}
                       onChange={(e) => {
                         setDiffSearch(e.target.value);
-                        setVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+                        setDiffPage(1);
                       }}
                       placeholder="曲名・よみがなで確認したい曲を検索..."
                       className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#33ccbb]/40"
@@ -1602,89 +1883,102 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                   </div>
                 </div>
 
-                {/* 楽曲チェック状況リスト */}
-                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
-                  {filteredDiffItems.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-slate-400">
-                      {diffTab === 'changed' && !diffSearch
-                        ? '現在の所持状態から変更される楽曲はありません。'
-                        : '該当する楽曲がありません。'}
-                    </div>
-                  ) : (
+                {/* 楽曲チェック状況リスト（50曲/ページ・任意ページジャンプ対応） */}
+                {(() => {
+                  const totalDiff = filteredDiffItems.length;
+                  const totalDiffPages = Math.max(1, Math.ceil(totalDiff / STEP3_DIFF_PAGE_SIZE));
+                  const safeDiffPage = Math.min(diffPage, totalDiffPages);
+                  const diffStartIdx = (safeDiffPage - 1) * STEP3_DIFF_PAGE_SIZE;
+                  const pagedDiffItems = filteredDiffItems.slice(
+                    diffStartIdx,
+                    diffStartIdx + STEP3_DIFF_PAGE_SIZE
+                  );
+                  const diffEndNum = Math.min(diffStartIdx + STEP3_DIFF_PAGE_SIZE, totalDiff);
+                  return (
                     <>
-                      {filteredDiffItems.slice(0, visibleDiffCount).map((item) => {
-                        const unitShort = UNIT_METAS[item.record.unit]?.shortName ?? '';
-                        return (
-                          <div
-                            key={item.record.id}
-                            className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${
-                              item.status === 'added'
-                                ? 'bg-emerald-50/40'
-                                : item.status === 'removed'
-                                ? 'bg-rose-50/40'
-                                : ''
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span
-                                className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border ${
-                                  item.afterOwned
-                                    ? 'bg-[#33ccbb] border-[#33ccbb] text-white'
-                                    : 'bg-white border-slate-300 text-transparent'
-                                }`}
-                                aria-hidden="true"
-                              >
-                                <Check className="w-3 h-3 stroke-[3]" />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="font-semibold text-slate-800 truncate">
-                                  {item.record.title}
-                                </div>
-                                <div className="text-[11px] text-slate-400">{unitShort}</div>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0">
-                              {item.status === 'added' && (
-                                <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                                  未所持 → 所持
-                                </span>
-                              )}
-                              {item.status === 'removed' && (
-                                <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
-                                  所持 → 未所持
-                                </span>
-                              )}
-                              {item.status === 'kept_owned' && (
-                                <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70">
-                                  所持（維持）
-                                </span>
-                              )}
-                              {item.status === 'kept_unowned' && (
-                                <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                                  未所持
-                                </span>
-                              )}
-                            </div>
+                      <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                        {totalDiff === 0 ? (
+                          <div className="p-6 text-center text-xs text-slate-400">
+                            {diffTab === 'changed' && !diffSearch
+                              ? '現在の所持状態から変更される楽曲はありません。'
+                              : '該当する楽曲がありません。'}
                           </div>
-                        );
-                      })}
-                      {filteredDiffItems.length > visibleDiffCount && (
-                        <div className="p-2.5 text-center bg-slate-50/70">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setVisibleDiffCount((c) => c + INITIAL_VISIBLE_DIFF_COUNT)
-                            }
-                            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-600 transition-colors cursor-pointer"
-                          >
-                            さらに表示する（残り {filteredDiffItems.length - visibleDiffCount} 曲）
-                          </button>
+                        ) : (
+                          pagedDiffItems.map((item) => {
+                            const unitShort = UNIT_METAS[item.record.unit]?.shortName ?? '';
+                            return (
+                              <div
+                                key={item.record.id}
+                                className={`px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${
+                                  item.status === 'added'
+                                    ? 'bg-emerald-50/40'
+                                    : item.status === 'removed'
+                                    ? 'bg-rose-50/40'
+                                    : ''
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span
+                                    className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border ${
+                                      item.afterOwned
+                                        ? 'bg-[#33ccbb] border-[#33ccbb] text-white'
+                                        : 'bg-white border-slate-300 text-transparent'
+                                    }`}
+                                    aria-hidden="true"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[3]" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-slate-800 truncate">
+                                      {item.record.title}
+                                    </div>
+                                    <div className="text-[11px] text-slate-400">{unitShort}</div>
+                                  </div>
+                                </div>
+
+                                <div className="shrink-0">
+                                  {item.status === 'added' && (
+                                    <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                      未所持 → 所持
+                                    </span>
+                                  )}
+                                  {item.status === 'removed' && (
+                                    <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                      所持 → 未所持
+                                    </span>
+                                  )}
+                                  {item.status === 'kept_owned' && (
+                                    <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70">
+                                      所持（維持）
+                                    </span>
+                                  )}
+                                  {item.status === 'kept_unowned' && (
+                                    <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                      未所持
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                      {totalDiffPages > 1 && (
+                        <div className="px-3 pb-2.5 bg-slate-50/80 border-t border-slate-200/80">
+                          <ImportPagination
+                            currentPage={safeDiffPage}
+                            totalPages={totalDiffPages}
+                            startItem={diffStartIdx + 1}
+                            endItem={diffEndNum}
+                            unitLabel="曲"
+                            tone="slate"
+                            onPageChange={(nextPage) => setDiffPage(nextPage)}
+                          />
                         </div>
                       )}
                     </>
-                  )}
-                </div>
+                  );
+                })()}
               </div>
 
               <p className="text-xs text-slate-500 text-center">
@@ -1708,9 +2002,9 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span>戻る</span>
             </button>
           )}
@@ -1719,11 +2013,15 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             <button
               type="button"
               onClick={handleStep1Next}
-              disabled={(!rawText.trim() && !sheetUrl.trim()) || isFetchingSheet}
-              className="min-h-[40px] px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#33ccbb] hover:bg-[#2cb3a5] disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all cursor-pointer"
+              disabled={
+                (!rawText.trim() && !sheetUrl.trim() && !hasLoadedLocalXlsx) ||
+                isFetchingSheet ||
+                isReadingFile
+              }
+              className="min-h-[40px] px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#33ccbb] hover:bg-[#2cb3a5] disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
               <span>次へ（読み取り結果）</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           )}
 
@@ -1733,14 +2031,15 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
               onClick={() => {
                 setDiffTab('changed');
                 setDiffSearch('');
-                setVisibleDiffCount(INITIAL_VISIBLE_DIFF_COUNT);
+                setDiffPage(1);
                 setStep(3);
               }}
               disabled={totalMatched === 0}
-              className="min-h-[40px] px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#33ccbb] hover:bg-[#2cb3a5] disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all cursor-pointer"
+              className="min-h-[40px] px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#33ccbb] hover:bg-[#2cb3a5] disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
             >
-              <span>次へ（楽曲チェック状況を確認）</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="sm:hidden">次へ（確認へ）</span>
+              <span className="hidden sm:inline">次へ（楽曲チェック状況を確認）</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
             </button>
           )}
 

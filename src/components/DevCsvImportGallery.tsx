@@ -2,17 +2,18 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
   ExternalLink,
   FileSpreadsheet,
+  Info,
   LayoutGrid,
   Link2,
   Loader2,
   Monitor,
   Play,
-  RotateCcw,
   Search,
   Smartphone,
   Undo2,
@@ -283,10 +284,15 @@ export const DevCsvImportGallery: React.FC = () => {
     'Tell Your World (Remix表記ゆれ)'
   );
   const [catalogOverrideSearch, setCatalogOverrideSearch] = useState('');
-  const [catalogOverrides, setCatalogOverrides] = useState<Record<string, string>>({});
+  const [catalogOverrides, setCatalogOverrides] = useState<Record<string, string>>(() => ({
+    'ヒバナ（表記違いテスト）': ALL_RECORDS[1]?.id ?? 'rec_2',
+  }));
   const [catalogSkippedOverrides, setCatalogSkippedOverrides] = useState<Record<number, boolean>>(
     {}
   );
+  const [catalogApplyMode, setCatalogApplyMode] = useState<
+    'merge' | 'overwrite_matched' | 'overwrite_all'
+  >('merge');
 
   // 一覧モード用：項目12（Step 3 大量データ変更プレビュー ページネーション）のインタラクティブ状態
   const [catalogDiffTab, setCatalogDiffTab] = useState<DiffFilterTab>('changed');
@@ -593,6 +599,26 @@ export const DevCsvImportGallery: React.FC = () => {
         },
       },
       {
+        id: 'dup-and-tabs-failed',
+        badge: 'Step 2 重複・案内',
+        badgeTone: 'sky',
+        title: '重複行バッジ＋複数シート取得失敗バナー',
+        description:
+          '同じ曲が複数行（所持＋未所持）にある場合の重複行バッジと、複数シートの自動検出に失敗した場合の青い案内バナーを実物モーダルで確認できます。',
+        preset: {
+          initialStep: 2,
+          initialSheetUrl: 'https://docs.google.com/spreadsheets/d/tabs-failed-sample/edit',
+          initialTabsFetchFailed: true,
+          initialRawText: [
+            '楽曲名,所持',
+            `${ALL_RECORDS[0]?.title ?? 'Tell Your World'},FALSE`,
+            `${ALL_RECORDS[0]?.title ?? 'Tell Your World'},TRUE`,
+            `${ALL_RECORDS[1]?.title ?? 'メルト'},TRUE`,
+            `${ALL_RECORDS[2]?.title ?? '初音ミクの消失'},保留中`,
+          ].join('\n'),
+        },
+      },
+      {
         id: 'step3-overwrite-all',
         badge: 'Step 3 警告',
         badgeTone: 'rose',
@@ -714,7 +740,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>一覧モード（全18状態）</span>
+                <span>一覧モード（全22状態）</span>
               </button>
               <button
                 type="button"
@@ -877,9 +903,29 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 7. GoogleスプレッドシートURL形式エラー */}
+              {/* 7. URLシート探索中ローディング表示 */}
               <CatalogCard
                 index={7}
+                badge="Step 1 読み込み中"
+                badgeTone="sky"
+                title="Googleスプレッドシート探索中スピナー"
+                description="複数シートを持つスプレッドシートURLを取り込む際、1枚目から順に楽曲シートを探しているときのボタン表示。"
+                onOpenModal={() => openScenario('multi-tab')}
+              >
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex-1 min-h-[40px] rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-500 flex items-center truncate">
+                    https://docs.google.com/spreadsheets/d/1R4X-fkr3v5hBaPFVxHsOkZe8Z2PDpMRsrFE8KnRNLUU/edit
+                  </div>
+                  <div className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-300 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>シートを探索中 (2/3): 集計_0曲</span>
+                  </div>
+                </div>
+              </CatalogCard>
+
+              {/* 8. GoogleスプレッドシートURL形式エラー */}
+              <CatalogCard
+                index={8}
                 badge="Step 1 エラー"
                 badgeTone="rose"
                 title="GoogleスプレッドシートURL形式エラー"
@@ -894,9 +940,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 8. 非公開シートエラー（A2） */}
+              {/* 9. 非公開シートエラー（A2） */}
               <CatalogCard
-                index={8}
+                index={9}
                 badge="Step 1 エラー (A2)"
                 badgeTone="rose"
                 title="非公開シートエラー（A2）"
@@ -911,9 +957,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 9. 空シートエラー（A3） */}
+              {/* 10. 空シートエラー（A3） */}
               <CatalogCard
-                index={9}
+                index={10}
                 badge="Step 1 エラー (A3)"
                 badgeTone="rose"
                 title="空シートエラー（A3）"
@@ -928,9 +974,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 10. シートが見つからないエラー */}
+              {/* 11. シートが見つからないエラー */}
               <CatalogCard
-                index={10}
+                index={11}
                 badge="Step 1 エラー"
                 badgeTone="rose"
                 title="シートが見つからないエラー（404）"
@@ -945,9 +991,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 11. テキスト欄へのURL誤貼付検知バナー */}
+              {/* 12. テキスト欄へのURL誤貼付検知バナー */}
               <CatalogCard
-                index={11}
+                index={12}
                 badge="Step 1 救済バナー"
                 badgeTone="emerald"
                 title="テキスト欄へのURL誤貼付検知バナー"
@@ -969,9 +1015,76 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 12. 所持チェック列未検出警告バナー */}
+              {/* 13. Step 2 サマリーカード＆補足バッジ（重複行・シートにない曲・判別できない行） */}
               <CatalogCard
-                index={12}
+                index={13}
+                badge="Step 2 サマリー・補足"
+                badgeTone="sky"
+                title="集計サマリー＆補足バッジ（同じ曲が重複・シートにない曲・判別できない行）"
+                description="Step 2 上部の3枚サマリーカードと、シートにない曲・同じ曲が重複・判別できない行の補足バッジ表示。"
+                onOpenModal={() => openScenario('dup-and-tabs-failed')}
+              >
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-2xl p-2.5 sm:p-3 bg-emerald-50 border border-emerald-200/80 text-center">
+                      <div className="text-[11px] sm:text-xs font-bold text-emerald-700 whitespace-nowrap">
+                        所持
+                      </div>
+                      <div className="text-lg sm:text-xl font-extrabold text-emerald-800 mt-0.5 tabular-nums">
+                        120<span className="text-xs font-semibold ml-0.5">曲</span>
+                      </div>
+                    </div>
+                    <div className="rounded-2xl p-2.5 sm:p-3 bg-slate-50 border border-slate-200 text-center">
+                      <div className="text-[11px] sm:text-xs font-bold text-slate-600 whitespace-nowrap">
+                        未所持
+                      </div>
+                      <div className="text-lg sm:text-xl font-extrabold text-slate-800 mt-0.5 tabular-nums">
+                        45<span className="text-xs font-semibold ml-0.5">曲</span>
+                      </div>
+                    </div>
+                    <div className="rounded-2xl p-2.5 sm:p-3 bg-amber-50 border border-amber-200/80 text-center">
+                      <div className="text-[11px] sm:text-xs font-bold text-amber-700 whitespace-nowrap">
+                        見つからない行
+                      </div>
+                      <div className="text-lg sm:text-xl font-extrabold text-amber-800 mt-0.5 tabular-nums">
+                        2<span className="text-xs font-semibold ml-0.5">行</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 px-1">
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">
+                      シートにない曲: <strong>570曲</strong>
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200">
+                      同じ曲が重複: <strong>1行</strong>（1つでも所持なら所持扱い）
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                      判別できない行: <strong>3行</strong>
+                    </span>
+                  </div>
+                </div>
+              </CatalogCard>
+
+              {/* 14. 複数シート自動検出失敗時の案内バナー */}
+              <CatalogCard
+                index={14}
+                badge="Step 2 案内"
+                badgeTone="sky"
+                title="複数シートの自動検出に失敗した場合の案内バナー"
+                description="Googleスプレッドシートの本文取得には成功したものの、シート一覧だけ取得できなかった場合に表示される案内。"
+                onOpenModal={() => openScenario('dup-and-tabs-failed')}
+              >
+                <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-start gap-2 leading-relaxed">
+                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <span>
+                    複数シートの自動検出ができなかったため、先頭シートを読み込みました。別シートを取り込みたい場合は、ブラウザで目的のシートを開いた状態のURLをコピーして貼り付けてください。
+                  </span>
+                </div>
+              </CatalogCard>
+
+              {/* 15. 所持チェック列未検出警告バナー */}
+              <CatalogCard
+                index={15}
                 badge="Step 2 警告"
                 badgeTone="amber"
                 title="所持チェック列未検出警告バナー（2列以上）"
@@ -987,9 +1100,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 13. 一致0曲エラー */}
+              {/* 16. 一致0曲エラー */}
               <CatalogCard
-                index={13}
+                index={16}
                 badge="Step 2 エラー"
                 badgeTone="rose"
                 title="一致0曲エラー"
@@ -1004,9 +1117,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 14. Step 2 大量データ：未一致・スキップ 20件/ページ＋任意ページ選択＋スキップ手動設定 */}
+              {/* 17. Step 2 大量データ：見つからない行・判別できない行・手動置き換え済み一覧 */}
               <CatalogCard
-                index={14}
+                index={17}
                 badge="Step 2 ページ切替・手動設定"
                 badgeTone="amber"
                 title="見つからない行・判別できない行（20件/ページ）＋任意ページ選択＋手動設定"
@@ -1175,20 +1288,46 @@ export const DevCsvImportGallery: React.FC = () => {
                     );
                   })()}
 
-                  {/* 置き換え済みフィードバック（一覧モード内での操作結果表示） */}
+                  {/* 手動で置き換え済みの楽曲一覧（本番と同一UI） */}
                   {Object.keys(catalogOverrides).length > 0 && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 flex items-center justify-between gap-2 text-xs text-emerald-800">
-                      <span className="font-bold">
-                        置き換えテスト済み: {Object.keys(catalogOverrides).length}件
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setCatalogOverrides({})}
-                        className="min-h-[36px] px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>リセット</span>
-                      </button>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+                      <div className="text-xs font-bold text-emerald-800">
+                        手動で置き換えた楽曲（{Object.keys(catalogOverrides).length}件・取り込み対象）
+                      </div>
+                      <div className="space-y-1.5">
+                        {Object.entries(catalogOverrides).map(([rawTitle, recId]) => {
+                          const targetRec = ALL_RECORDS.find((r) => r.id === recId);
+                          return (
+                            <div
+                              key={rawTitle}
+                              className="flex items-center justify-between gap-2 bg-white px-3 py-1.5 rounded-lg border border-emerald-200/80 text-xs"
+                            >
+                              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                                <span className="text-slate-500 truncate max-w-[160px]">
+                                  {rawTitle}
+                                </span>
+                                <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span className="font-bold text-emerald-800 truncate">
+                                  {targetRec?.title ?? recId}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCatalogOverrides((prev) => {
+                                    const next = { ...prev };
+                                    delete next[rawTitle];
+                                    return next;
+                                  })
+                                }
+                                className="min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+                              >
+                                解除
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -1379,9 +1518,102 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 15. Step 3 警告：完全置換時の未掲載所持曲解除 */}
+              {/* 18. Step 3 反映方法の選択（3択ラジオカード） */}
               <CatalogCard
-                index={15}
+                index={18}
+                badge="Step 3 反映方法"
+                badgeTone="emerald"
+                title="反映方法の選択（3択ラジオカード）"
+                description="Step 3 で選ぶ3つの反映方式（初期値は「追加のみ」）。タップで選択状態を切り替えられます。"
+                onOpenModal={() => openScenario('step3-overwrite-all')}
+              >
+                <div className="space-y-2">
+                  <label
+                    className={`block p-3 rounded-2xl border-2 cursor-pointer transition-all ${
+                      catalogApplyMode === 'merge'
+                        ? 'border-[#33ccbb] bg-[#33ccbb]/5'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="catalog-apply-mode"
+                        checked={catalogApplyMode === 'merge'}
+                        onChange={() => setCatalogApplyMode('merge')}
+                        className="mt-0.5 w-4 h-4 text-[#0d9488] focus:ring-[#33ccbb]"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
+                          <span>追加のみ（今のチェックを残して追加）</span>
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                            安全・おすすめ
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          現在の所持チェックはすべて残し、取り込みデータで「所持」の曲だけを追加チェックします。
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`block p-3 rounded-2xl border-2 cursor-pointer transition-all ${
+                      catalogApplyMode === 'overwrite_matched'
+                        ? 'border-[#33ccbb] bg-[#33ccbb]/5'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="catalog-apply-mode"
+                        checked={catalogApplyMode === 'overwrite_matched'}
+                        onChange={() => setCatalogApplyMode('overwrite_matched')}
+                        className="mt-0.5 w-4 h-4 text-[#0d9488] focus:ring-[#33ccbb]"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-800">
+                          一致曲のみ上書き（シートにない新曲等は維持）
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          シートに載っている曲だけ所持／未所持を上書き反映し、シートに無い曲（最新曲など）は現在の状態を維持します。
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`block p-3 rounded-2xl border-2 cursor-pointer transition-all ${
+                      catalogApplyMode === 'overwrite_all'
+                        ? 'border-rose-400 bg-rose-50/40'
+                        : 'border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <input
+                        type="radio"
+                        name="catalog-apply-mode"
+                        checked={catalogApplyMode === 'overwrite_all'}
+                        onChange={() => setCatalogApplyMode('overwrite_all')}
+                        className="mt-0.5 w-4 h-4 text-rose-600 focus:ring-rose-400"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-800">
+                          すべて入れ替え（今のチェックをリセットして反映）
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          シートに載っていない曲も含め全曲を一度未所持に戻し、取り込みデータで所持の曲のみチェックします。
+                        </p>
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </CatalogCard>
+
+              {/* 19. Step 3 警告：すべて入れ替え時のシート外所持曲解除 */}
+              <CatalogCard
+                index={19}
                 badge="Step 3 警告"
                 badgeTone="rose"
                 title="すべて入れ替え時のシート外所持曲解除（赤い注意バナー）"
@@ -1398,9 +1630,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 16. Step 3 大量データ：変更プレビュー 50曲/ページ */}
+              {/* 20. Step 3 大量データ：変更プレビュー 50曲/ページ */}
               <CatalogCard
-                index={16}
+                index={20}
                 badge="Step 3 大量データ上限"
                 badgeTone="sky"
                 title="変更プレビューのページ切り替え（変更 → 全曲 → 所持 → 未所持 タブ）"
@@ -1576,9 +1808,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 17. 誤閉じ防止確認ダイアログ */}
+              {/* 21. 誤閉じ防止確認ダイアログ */}
               <CatalogCard
-                index={17}
+                index={21}
                 badge="確認ダイアログ"
                 badgeTone="amber"
                 title="誤閉じ防止確認ダイアログ（「取り込み画面を閉じますか？」）"
@@ -1618,9 +1850,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 18. 適用後の30秒Undoトーストバー */}
+              {/* 22. 適用後の30秒Undoトーストバー */}
               <CatalogCard
-                index={18}
+                index={22}
                 badge="適用後トースト"
                 badgeTone="slate"
                 title="適用後の30秒Undoトーストバー"

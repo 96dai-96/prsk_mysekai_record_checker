@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   LayoutGrid,
   Link2,
+  Loader2,
   Monitor,
   Play,
   RotateCcw,
@@ -490,15 +491,53 @@ export const DevCsvImportGallery: React.FC = () => {
         },
       },
       {
-        id: 'err-xlsx',
+        id: 'err-unsupported-file',
         badge: 'Step 1 エラー',
         badgeTone: 'rose',
-        title: '非対応形式 .xlsx エラー',
-        description: 'CSV/TSV以外の非対応ファイルを選択した際のエラーバナーを表示します。',
+        title: '非対応ファイル形式エラー（.pdf / バイナリ偽装等）',
+        description:
+          '.xlsx / .csv / .tsv / .txt 以外のファイルやバイナリ偽装ファイルを選択した際のエラーバナーを表示します。',
         preset: {
           initialStep: 1,
           initialErrorMsg:
-            '対応していないファイル形式です。CSV / TSV / テキストファイルを選択するか、スプレッドシートのURLまたはコピー貼り付けをご利用ください。',
+            '対応していないファイル形式です（.xlsx / .csv / .tsv / .txt を選んでください）。',
+        },
+      },
+      {
+        id: 'err-xls',
+        badge: 'Step 1 エラー',
+        badgeTone: 'rose',
+        title: '旧形式 Excel（.xls）専用エラー',
+        description:
+          '旧形式のExcelファイル（.xls）を選択した際の専用案内エラーバナーを表示します。',
+        preset: {
+          initialStep: 1,
+          initialErrorMsg:
+            '旧形式のExcelファイル（.xls）には対応していません。.xlsx または .csv で保存し直してからお試しください。',
+        },
+      },
+      {
+        id: 'err-corrupt-xlsx',
+        badge: 'Step 1 エラー',
+        badgeTone: 'rose',
+        title: '破損・パスワード保護 Excel（.xlsx）エラー',
+        description:
+          '破損している、またはパスワード保護された .xlsx ファイルを選択した際のエラーバナーを表示します。',
+        preset: {
+          initialStep: 1,
+          initialErrorMsg:
+            'Excelファイル（.xlsx）を読み込めませんでした。ファイルが破損しているか、パスワード保護されていないかご確認ください。',
+        },
+      },
+      {
+        id: 'err-empty-xlsx',
+        badge: 'Step 1 エラー',
+        badgeTone: 'rose',
+        title: '空の Excel（.xlsx）エラー',
+        description: 'すべてのシートが空の .xlsx ファイルを選択した際のエラーバナーを表示します。',
+        preset: {
+          initialStep: 1,
+          initialErrorMsg: '選択されたExcelファイルの内容が空です。',
         },
       },
       {
@@ -675,7 +714,7 @@ export const DevCsvImportGallery: React.FC = () => {
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>一覧モード（全14状態）</span>
+                <span>一覧モード（全18状態）</span>
               </button>
               <button
                 type="button"
@@ -760,9 +799,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 index={2}
                 badge="Step 1 エラー"
                 badgeTone="rose"
-                title="非対応ファイル形式エラー（.pdf / .xls 等）"
-                description="PDFや旧形式Excel（.xls）などの非対応ファイル形式が指定された場合のエラーバナー。"
-                onOpenModal={() => openScenario('err-xlsx')}
+                title="非対応ファイル形式エラー（.pdf / バイナリ偽装等）"
+                description="PDFや拡張子を偽装したバイナリファイルが指定された場合のエラーバナー。"
+                onOpenModal={() => openScenario('err-unsupported-file')}
               >
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -772,9 +811,75 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 3. GoogleスプレッドシートURL形式エラー */}
+              {/* 2-b. 旧形式 Excel（.xls）専用エラー */}
               <CatalogCard
                 index={3}
+                badge="Step 1 エラー"
+                badgeTone="rose"
+                title="旧形式 Excel（.xls）専用エラー"
+                description="Excel 97-2003 形式（.xls）が選択された場合の専用エラーバナー。"
+                onOpenModal={() => openScenario('err-xls')}
+              >
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    旧形式のExcelファイル（.xls）には対応していません。.xlsx または .csv で保存し直してからお試しください。
+                  </span>
+                </div>
+              </CatalogCard>
+
+              {/* 2-c. 破損・パスワード保護 Excel（.xlsx）エラー */}
+              <CatalogCard
+                index={4}
+                badge="Step 1 エラー"
+                badgeTone="rose"
+                title="破損・パスワード保護 Excel（.xlsx）エラー"
+                description="壊れた .xlsx や暗号化（パスワード付き）の .xlsx を選択した場合のエラーバナー。"
+                onOpenModal={() => openScenario('err-corrupt-xlsx')}
+              >
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Excelファイル（.xlsx）を読み込めませんでした。ファイルが破損しているか、パスワード保護されていないかご確認ください。
+                  </span>
+                </div>
+              </CatalogCard>
+
+              {/* 2-d. 空の Excel（.xlsx）エラー */}
+              <CatalogCard
+                index={5}
+                badge="Step 1 エラー"
+                badgeTone="rose"
+                title="空の Excel（.xlsx）エラー"
+                description="中身が空の .xlsx ファイルを選択した場合のエラーバナー。"
+                onOpenModal={() => openScenario('err-empty-xlsx')}
+              >
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>選択されたExcelファイルの内容が空です。</span>
+                </div>
+              </CatalogCard>
+
+              {/* 2-e. ファイル読み込み中ローディング表示 */}
+              <CatalogCard
+                index={6}
+                badge="Step 1 読み込み中"
+                badgeTone="sky"
+                title="ファイル読み込み中スピナー（ドロップ枠内）"
+                description="Excel（.xlsx）やCSVファイルを選択した直後にファイルドロップ枠内に表示されるローディング状態。"
+                onOpenModal={() => openScenario('multi-tab')}
+              >
+                <div className="border-2 border-dashed border-slate-300 rounded-2xl p-4 min-h-[56px] flex items-center justify-center text-center bg-slate-50/50">
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-700">
+                    <Loader2 className="w-4 h-4 text-[#0d9488] animate-spin shrink-0" />
+                    <span>ファイルを読み込み中...</span>
+                  </div>
+                </div>
+              </CatalogCard>
+
+              {/* 7. GoogleスプレッドシートURL形式エラー */}
+              <CatalogCard
+                index={7}
                 badge="Step 1 エラー"
                 badgeTone="rose"
                 title="GoogleスプレッドシートURL形式エラー"
@@ -789,9 +894,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 4. 非公開シートエラー（A2） */}
+              {/* 8. 非公開シートエラー（A2） */}
               <CatalogCard
-                index={4}
+                index={8}
                 badge="Step 1 エラー (A2)"
                 badgeTone="rose"
                 title="非公開シートエラー（A2）"
@@ -806,9 +911,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 5. 空シートエラー（A3） */}
+              {/* 9. 空シートエラー（A3） */}
               <CatalogCard
-                index={5}
+                index={9}
                 badge="Step 1 エラー (A3)"
                 badgeTone="rose"
                 title="空シートエラー（A3）"
@@ -823,9 +928,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 6. シートが見つからないエラー */}
+              {/* 10. シートが見つからないエラー */}
               <CatalogCard
-                index={6}
+                index={10}
                 badge="Step 1 エラー"
                 badgeTone="rose"
                 title="シートが見つからないエラー（404）"
@@ -840,9 +945,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 7. テキスト欄へのURL誤貼付検知バナー */}
+              {/* 11. テキスト欄へのURL誤貼付検知バナー */}
               <CatalogCard
-                index={7}
+                index={11}
                 badge="Step 1 救済バナー"
                 badgeTone="emerald"
                 title="テキスト欄へのURL誤貼付検知バナー"
@@ -864,9 +969,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 8. 所持チェック列未検出警告バナー */}
+              {/* 12. 所持チェック列未検出警告バナー */}
               <CatalogCard
-                index={8}
+                index={12}
                 badge="Step 2 警告"
                 badgeTone="amber"
                 title="所持チェック列未検出警告バナー（2列以上）"
@@ -882,9 +987,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 9. 一致0曲エラー */}
+              {/* 13. 一致0曲エラー */}
               <CatalogCard
-                index={9}
+                index={13}
                 badge="Step 2 エラー"
                 badgeTone="rose"
                 title="一致0曲エラー"
@@ -899,32 +1004,66 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 10. Step 2 大量データ表示上限（未一致50件上限＋部分一致候補＆検索置き換え、スキップ30件上限） */}
+              {/* 14. Step 2 大量データ：未一致・スキップ 20件/ページ＋任意ページ選択＋スキップ手動設定 */}
               <CatalogCard
-                index={10}
-                badge="Step 2 大量データ上限"
+                index={14}
+                badge="Step 2 ページ切替・手動設定"
                 badgeTone="amber"
-                title="未一致50件上限（＋部分一致候補＆検索置き換え）＆スキップ30件上限"
-                description="11_大量データ相当（未一致55行→先頭50行＋他5行、スキップ35行→先頭30行＋他5行）。実際に候補選択や検索を操作できます。"
+                title="未一致・スキップ（20件/ページ）＋任意ページジャンプ＋スキップ手動選択"
+                description="11_大量データ相当（未一致55行・スキップ55行）。20件/ページのページ切り替え、候補置き換え、スキップ行の3択（全行設定時のエメラルド状態含む）を実際に操作できます。"
                 onOpenModal={() => openScenario('bulk-step2')}
               >
                 <div className="space-y-3">
-                  {/* スキップ30件上限 */}
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/40 overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => setCatalogShowSkipped((v) => !v)}
-                      className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-amber-800 hover:bg-amber-100/50 transition-colors cursor-pointer"
-                    >
-                      <span>
-                        所持・未所持を判別できなかった行を確認（{catalogSkippedRows.length}行）
-                      </span>
-                      {catalogShowSkipped ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
-                    </button>
+                  {/* スキップ一覧（20件/ページ＋3択手動選択＋全設定済み色切替） */}
+                  {(() => {
+                    const resolvedCount = Object.keys(catalogSkippedOverrides).length;
+                    const remainingSkipped = Math.max(0, catalogSkippedRows.length - resolvedCount);
+                    const allResolved = catalogSkippedRows.length > 0 && remainingSkipped === 0;
+                    return (
+                      <div
+                        className={`rounded-xl border overflow-hidden ${
+                          allResolved
+                            ? 'border-emerald-200 bg-emerald-50/40'
+                            : 'border-amber-200 bg-amber-50/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-black/5">
+                          <button
+                            type="button"
+                            onClick={() => setCatalogShowSkipped((v) => !v)}
+                            className={`flex-1 min-h-[36px] flex items-center justify-between gap-2 text-xs font-bold text-left cursor-pointer ${
+                              allResolved ? 'text-emerald-800' : 'text-amber-800'
+                            }`}
+                          >
+                            <span>
+                              {allResolved
+                                ? `所持・未所持を判別できなかった行（全${catalogSkippedRows.length}行 設定済み）`
+                                : `所持・未所持を判別できなかった行を確認・設定（残りスキップ ${remainingSkipped}行 / 全${catalogSkippedRows.length}行）`}
+                            </span>
+                            {catalogShowSkipped ? (
+                              <ChevronUp className="w-4 h-4 shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 shrink-0" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (allResolved) {
+                                setCatalogSkippedOverrides({});
+                              } else {
+                                const allOwned: Record<number, boolean> = {};
+                                catalogSkippedRows.forEach((s) => {
+                                  allOwned[s.rowNumber] = true;
+                                });
+                                setCatalogSkippedOverrides(allOwned);
+                              }
+                            }}
+                            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+                          >
+                            {allResolved ? '全リセット' : '全設定済みを試す'}
+                          </button>
+                        </div>
                     {catalogShowSkipped && (() => {
                       const totalSkipped = catalogSkippedRows.length;
                       const totalSkippedPages = Math.max(
@@ -1032,7 +1171,9 @@ export const DevCsvImportGallery: React.FC = () => {
                         </div>
                       );
                     })()}
-                  </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* 置き換え済みフィードバック（一覧モード内での操作結果表示） */}
                   {Object.keys(catalogOverrides).length > 0 && (
@@ -1238,9 +1379,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 11. Step 3 警告：完全置換時の未掲載所持曲解除 */}
+              {/* 15. Step 3 警告：完全置換時の未掲載所持曲解除 */}
               <CatalogCard
-                index={11}
+                index={15}
                 badge="Step 3 警告"
                 badgeTone="rose"
                 title="完全置換時の未掲載所持曲解除（赤い注意バナー）"
@@ -1257,9 +1398,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 12. Step 3 大量データ表示上限：変更プレビュー100件上限表示 */}
+              {/* 16. Step 3 大量データ：変更プレビュー 50曲/ページ */}
               <CatalogCard
-                index={12}
+                index={16}
                 badge="Step 3 大量データ上限"
                 badgeTone="sky"
                 title="変更プレビューのページ切り替え（変更 → 全曲 → 所持 → 未所持 タブ）"
@@ -1435,9 +1576,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 13. 誤閉じ防止確認ダイアログ */}
+              {/* 17. 誤閉じ防止確認ダイアログ */}
               <CatalogCard
-                index={13}
+                index={17}
                 badge="確認ダイアログ"
                 badgeTone="amber"
                 title="誤閉じ防止確認ダイアログ（「取り込み画面を閉じますか？」）"
@@ -1477,9 +1618,9 @@ export const DevCsvImportGallery: React.FC = () => {
                 </div>
               </CatalogCard>
 
-              {/* 14. 適用後の30秒Undoトーストバー */}
+              {/* 18. 適用後の30秒Undoトーストバー */}
               <CatalogCard
-                index={14}
+                index={18}
                 badge="適用後トースト"
                 badgeTone="slate"
                 title="適用後の30秒Undoトーストバー"

@@ -31516,7 +31516,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": true,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -31554,6 +31554,14 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_581_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "shiho"
+        ]
+      },
+      {
+        "id": "rec_581_t4",
         "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
@@ -34510,7 +34518,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": true,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -34545,6 +34553,38 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_647_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "kanade"
+        ]
+      },
+      {
+        "id": "rec_647_t4",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "mafuyu"
+        ]
+      },
+      {
+        "id": "rec_647_t5",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "ena"
+        ]
+      },
+      {
+        "id": "rec_647_t6",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "mizuki"
+        ]
+      },
+      {
+        "id": "rec_647_t7",
         "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [

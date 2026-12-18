@@ -30659,6 +30659,16 @@
         ]
       },
       {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "日野森志歩"
+        ],
+        "singers": [
+          "shiho"
+        ]
+      },
+      {
         "rawType": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "rawSingers": [
@@ -30675,7 +30685,7 @@
       "sekai": true,
       "virtualSinger": true,
       "connectLive": true,
-      "anotherVocal": false
+      "anotherVocal": true
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%81%8A%E3%81%A9%E3%82%8A%E3%82%83%E3%82%93%E3%81%9B&src=%E3%81%8A%E3%81%A9%E3%82%8A%E3%82%83%E3%82%93%E3%81%9B.jpg"
   },
@@ -33441,6 +33451,46 @@
         ]
       },
       {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "宵崎奏"
+        ],
+        "singers": [
+          "kanade"
+        ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "朝比奈まふゆ"
+        ],
+        "singers": [
+          "mafuyu"
+        ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "東雲絵名"
+        ],
+        "singers": [
+          "ena"
+        ]
+      },
+      {
+        "rawType": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "rawSingers": [
+          "暁山瑞希"
+        ],
+        "singers": [
+          "mizuki"
+        ]
+      },
+      {
         "rawType": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "rawSingers": [
@@ -33457,7 +33507,7 @@
       "sekai": true,
       "virtualSinger": true,
       "connectLive": true,
-      "anotherVocal": false
+      "anotherVocal": true
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%A9%E3%83%B4%E3%82%A3&src=%E3%83%A9%E3%83%B4%E3%82%A3.jpg"
   },

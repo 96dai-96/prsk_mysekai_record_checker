@@ -37346,5 +37346,35 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%9F%E3%83%A5%E3%83%BC%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3&src=%E3%83%9F%E3%83%A5%E3%83%BC%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3.jpg"
+  },
+  {
+    "no": 742,
+    "defaultSort": 20026,
+    "category": "書",
+    "title": "キラー（REMIX）",
+    "unitRaw": "0_VS",
+    "unitId": "virtual_singer",
+    "unitName": "バーチャル・シンガー",
+    "releaseDate": "2026/12/21",
+    "detailUrl": "https://pjsekai.com/?0d663b8886",
+    "vocalTracks": [
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%AD%E3%83%A9%E3%83%BC%EF%BC%88REMIX%EF%BC%89&src=%E3%82%AD%E3%83%A9%E3%83%BC%EF%BC%88REMIX%EF%BC%89.jpg"
   }
 ]

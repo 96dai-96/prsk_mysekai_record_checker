@@ -1,5 +1,5 @@
 {
-  "currentRevision": 14,
+  "currentRevision": 15,
   "revisions": {
     "1": {
       "label": "2026.11.15-r1",
@@ -70,6 +70,11 @@
       "label": "2026.12.19-r14",
       "updatedAt": "2026-12-19",
       "recordCount": 741
+    },
+    "15": {
+      "label": "2026.12.22-r15",
+      "updatedAt": "2026-12-22",
+      "recordCount": 742
     }
   }
 }

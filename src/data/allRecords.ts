@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全741曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全742曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -38822,5 +38822,39 @@ export const ALL_RECORDS: RecordItem[] = [
       }
     ],
     "originalType": "cover"
+  },
+  {
+    "id": "rec_742",
+    "title": "キラー（REMIX）",
+    "reading": "きらーりみっくす",
+    "unit": "virtual_singer",
+    "releaseDate": "2026-12-21",
+    "defaultOrder": 742,
+    "defaultSort": 20026,
+    "jacketUrl": "/assets/jackets/be402352eea8051a.jpg",
+    "jacketUrlVs": "/assets/jackets/be402352eea8051a.jpg",
+    "jacketUrlSekai": "/assets/jackets/be402352eea8051a.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_742_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "anniv_hard"
   }
 ];

@@ -39009,6 +39009,6 @@ export const ALL_RECORDS: RecordItem[] = [
         ]
       }
     ],
-    "originalType": "cover"
+    "originalType": "anniv_hard"
   }
 ];

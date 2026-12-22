@@ -7,6 +7,7 @@ import {
   getKuromojiTokenizer,
   generateReadingFromTitle,
 } from './readingGenerator.mjs';
+import { mergeManualTracks } from './manualTracksMerger.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -282,6 +283,16 @@ async function main() {
   const pronunciationMap = loadReadingMap();
   console.log(`Loaded ${pronunciationMap.size} reading entries.`);
 
+  // 手動補完トラック辞書 (scripts/song_manual_tracks_map.json) を読み込み
+  const manualTracksMapPath = path.join(__dirname, 'song_manual_tracks_map.json');
+  let manualTracksMap = {};
+  if (fs.existsSync(manualTracksMapPath)) {
+    manualTracksMap = JSON.parse(fs.readFileSync(manualTracksMapPath, 'utf8'));
+  }
+  let manualKeptTotal = 0;
+  let manualSyncedTotal = 0;
+  const manualMismatches = [];
+
   // 未登録の新曲が存在する場合のみ kuromoji トークナイザを初期化する
   const needsAutoReading = rawData.some((item) => {
     const t = item.title.trim();
@@ -340,6 +351,18 @@ async function main() {
     });
 
     // 歌唱トラックがない（歌唱ver.が存在しない）インスト楽曲は Inst. ver. を付与
+    const manualTracksForSong = manualTracksMap[item.title] || [];
+    const mergeResult = mergeManualTracks({
+      songNo: item.no,
+      title: item.title,
+      wikiTracks: tracks,
+      manualTracks: manualTracksForSong,
+    });
+    tracks.splice(0, tracks.length, ...mergeResult.tracks);
+    manualKeptTotal += mergeResult.keptCount;
+    manualSyncedTotal += mergeResult.syncedCount;
+    manualMismatches.push(...mergeResult.mismatches);
+
     const isInstSong = tracks.length === 0;
     if (isInstSong) {
       tracks.push({
@@ -410,6 +433,10 @@ async function main() {
           connectLive: false,
           anotherVocal: false,
         }),
+        sekai: tracks.some((t) => t.type === 'sekai'),
+        virtualSinger: tracks.some((t) => t.type === 'virtual_singer'),
+        connectLive: tracks.some((t) => t.type === 'connect_live'),
+        anotherVocal: tracks.some((t) => t.type === 'another_vocal'),
         movie: tracks.some((t) => t.type === 'movie' || t.name.includes('劇場版')),
         inst: isInstSong,
       },
@@ -422,6 +449,16 @@ async function main() {
 
   const withJackets = records.filter((r) => r.jacketUrl).length;
   console.log(`Jacket extracted: ${withJackets} / ${records.length} records.`);
+  if (manualKeptTotal > 0 || manualSyncedTotal > 0 || manualMismatches.length > 0) {
+    console.log(
+      `Manual tracks merge: kept=${manualKeptTotal}, syncedWithWiki=${manualSyncedTotal}, wikiOverriddenMismatches=${manualMismatches.length}`
+    );
+    for (const m of manualMismatches) {
+      console.warn(
+        `⚠ [整合性チェック] ${m.title} (${m.type}): Wiki側のデータで上書きしました (手動: [${m.manualSingers.join(', ')}] vs Wiki: [${m.wikiSingers.join(', ')}])`
+      );
+    }
+  }
 
   const tsContent = `// 自動生成ファイル (pjsekai.com より全${records.length}曲インポート・読み仮名適用済み・シンガーID正規化済み)
 import type { RecordItem } from '../types/record';

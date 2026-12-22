@@ -11,6 +11,7 @@ import {
   findUnknownSingers,
   buildUpdateNotifications,
 } from '../../scripts/notificationFormatter.mjs';
+import { mergeManualTracks } from '../../scripts/manualTracksMerger.mjs';
 
 describe('tagClassifier (Wikiタグによる書き下ろし種別・バナー判定)', () => {
   it('HTMLの div.tag から重複なくタグを抽出できる', () => {
@@ -257,5 +258,74 @@ describe('chorus:flower のUI統一と絞り込み対応', () => {
       searchQuery: '',
     });
     expect(filtered.some((r) => r.title === 'PERFECT GREEN。')).toBe(true);
+  });
+});
+
+describe('manualTracksMerger (手動トラック保持・Wiki反映時上書き整合性チェック)', () => {
+  it('Wikiに未掲載のトラックは保持して追加される', () => {
+    const res = mergeManualTracks({
+      songNo: 296,
+      title: '深海少女',
+      wikiTracks: [
+        { id: 'rec_296_t1', name: 'セカイver.', type: 'sekai', singers: ['haruka'] },
+      ],
+      manualTracks: [
+        { name: 'コネクトライブver.', type: 'connect_live', singers: ['shizuku', 'kanade'] },
+      ],
+    });
+    expect(res.keptCount).toBe(1);
+    expect(res.syncedCount).toBe(0);
+    expect(res.mismatches).toHaveLength(0);
+    expect(res.tracks).toHaveLength(2);
+    expect(res.tracks[1]).toEqual({
+      id: 'rec_296_t2',
+      name: 'コネクトライブver.',
+      type: 'connect_live',
+      singers: ['shizuku', 'kanade'],
+    });
+  });
+
+  it('Wikiに同種別・同メンバーで掲載された場合は重複追加せず同期済みとなる', () => {
+    const res = mergeManualTracks({
+      songNo: 296,
+      title: '深海少女',
+      wikiTracks: [
+        {
+          id: 'rec_296_t2',
+          name: 'コネクトライブver.',
+          type: 'connect_live',
+          singers: ['kanade', 'shizuku'],
+        },
+      ],
+      manualTracks: [
+        { name: 'コネクトライブver.', type: 'connect_live', singers: ['shizuku', 'kanade'] },
+      ],
+    });
+    expect(res.keptCount).toBe(0);
+    expect(res.syncedCount).toBe(1);
+    expect(res.mismatches).toHaveLength(0);
+    expect(res.tracks).toHaveLength(1);
+  });
+
+  it('Wikiに同種別だが異なるメンバーで掲載された場合はWiki側を優先し不整合を検知する', () => {
+    const res = mergeManualTracks({
+      songNo: 296,
+      title: '深海少女',
+      wikiTracks: [
+        {
+          id: 'rec_296_t2',
+          name: 'コネクトライブver.',
+          type: 'connect_live',
+          singers: ['shizuku', 'kanade', 'miku'],
+        },
+      ],
+      manualTracks: [
+        { name: 'コネクトライブver.', type: 'connect_live', singers: ['shizuku', 'kanade'] },
+      ],
+    });
+    expect(res.keptCount).toBe(0);
+    expect(res.mismatches).toHaveLength(1);
+    expect(res.tracks).toHaveLength(1);
+    expect(res.tracks[0].singers).toEqual(['shizuku', 'kanade', 'miku']);
   });
 });

@@ -8795,14 +8795,15 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": false,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
     },
     "characters": [
       "miku",
-      "kaito"
+      "kaito",
+      "nene"
     ],
     "vocalTracks": [
       {
@@ -8812,6 +8813,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "miku",
           "kaito"
+        ]
+      },
+      {
+        "id": "rec_150_t2",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "kaito",
+          "nene"
         ]
       }
     ],
@@ -8831,7 +8841,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -8839,7 +8849,8 @@ export const ALL_RECORDS: RecordItem[] = [
     "characters": [
       "miku",
       "haruka",
-      "shizuku"
+      "shizuku",
+      "ichika"
     ],
     "vocalTracks": [
       {
@@ -8873,6 +8884,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "name": "アナザーボーカルver.",
         "type": "another_vocal",
         "singers": [
+          "shizuku"
+        ]
+      },
+      {
+        "id": "rec_151_t5",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "ichika",
           "shizuku"
         ]
       }
@@ -14666,14 +14686,15 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": false,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
     },
     "characters": [
       "kaito",
-      "miku"
+      "miku",
+      "luka"
     ],
     "vocalTracks": [
       {
@@ -14683,6 +14704,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "kaito",
           "miku"
+        ]
+      },
+      {
+        "id": "rec_254_t2",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "luka",
+          "kaito"
         ]
       }
     ],
@@ -15435,7 +15465,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -15445,7 +15475,9 @@ export const ALL_RECORDS: RecordItem[] = [
       "tsukasa",
       "emu",
       "nene",
-      "rui"
+      "rui",
+      "ichika",
+      "mafuyu"
     ],
     "vocalTracks": [
       {
@@ -15482,6 +15514,16 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "another_vocal",
         "singers": [
           "rui"
+        ]
+      },
+      {
+        "id": "rec_271_t5",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "ichika",
+          "nene",
+          "mafuyu"
         ]
       }
     ],
@@ -15638,7 +15680,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -15648,7 +15690,9 @@ export const ALL_RECORDS: RecordItem[] = [
       "ichika",
       "saki",
       "honami",
-      "shiho"
+      "shiho",
+      "shizuku",
+      "nene"
     ],
     "vocalTracks": [
       {
@@ -15677,6 +15721,18 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "another_vocal",
         "singers": [
           "shiho"
+        ]
+      },
+      {
+        "id": "rec_274_t4",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "ichika",
+          "honami",
+          "shizuku",
+          "nene",
+          "luka"
         ]
       }
     ],
@@ -16680,7 +16736,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -16691,7 +16747,8 @@ export const ALL_RECORDS: RecordItem[] = [
       "haruka",
       "airi",
       "shizuku",
-      "meiko"
+      "meiko",
+      "kanade"
     ],
     "vocalTracks": [
       {
@@ -16736,6 +16793,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "another_vocal",
         "singers": [
           "meiko"
+        ]
+      },
+      {
+        "id": "rec_296_t6",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "shizuku",
+          "kanade"
         ]
       }
     ],
@@ -19035,7 +19101,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -19044,7 +19110,8 @@ export const ALL_RECORDS: RecordItem[] = [
       "len",
       "kanade",
       "mafuyu",
-      "gumi"
+      "gumi",
+      "honami"
     ],
     "vocalTracks": [
       {
@@ -19078,6 +19145,16 @@ export const ALL_RECORDS: RecordItem[] = [
         "name": "アナザーボーカルver.",
         "type": "another_vocal",
         "singers": [
+          "mafuyu"
+        ]
+      },
+      {
+        "id": "rec_341_t5",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "honami",
+          "kanade",
           "mafuyu"
         ]
       }
@@ -27151,7 +27228,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
@@ -27161,7 +27238,9 @@ export const ALL_RECORDS: RecordItem[] = [
       "kanade",
       "mafuyu",
       "ena",
-      "mizuki"
+      "mizuki",
+      "toya",
+      "kaito"
     ],
     "vocalTracks": [
       {
@@ -27183,6 +27262,17 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "miku"
         ]
+      },
+      {
+        "id": "rec_499_t3",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "toya",
+          "kanade",
+          "mafuyu",
+          "kaito"
+        ]
       }
     ],
     "originalType": "cover"
@@ -27201,7 +27291,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -27212,7 +27302,9 @@ export const ALL_RECORDS: RecordItem[] = [
       "saki",
       "honami",
       "shiho",
-      "ia"
+      "ia",
+      "shizuku",
+      "kanade"
     ],
     "vocalTracks": [
       {
@@ -27257,6 +27349,17 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "another_vocal",
         "singers": [
           "miku"
+        ]
+      },
+      {
+        "id": "rec_500_t6",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "ichika",
+          "honami",
+          "shizuku",
+          "kanade"
         ]
       }
     ],
@@ -27626,7 +27729,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
@@ -27699,6 +27802,22 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      },
+      {
+        "id": "rec_508_t3",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "ichika",
+          "honami",
+          "shizuku",
+          "toya",
+          "nene",
+          "kanade",
+          "mafuyu",
+          "luka",
+          "kaito"
         ]
       }
     ],
@@ -28257,7 +28376,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": true,
       "movie": false,
       "inst": false
@@ -28268,7 +28387,8 @@ export const ALL_RECORDS: RecordItem[] = [
       "an",
       "akito",
       "toya",
-      "gumi"
+      "gumi",
+      "honami"
     ],
     "vocalTracks": [
       {
@@ -28296,6 +28416,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "name": "アナザーボーカルver.",
         "type": "another_vocal",
         "singers": [
+          "toya"
+        ]
+      },
+      {
+        "id": "rec_518_t4",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "honami",
           "toya"
         ]
       }
@@ -34251,7 +34380,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
@@ -34262,7 +34391,8 @@ export const ALL_RECORDS: RecordItem[] = [
       "an",
       "akito",
       "toya",
-      "gumi"
+      "gumi",
+      "luka"
     ],
     "vocalTracks": [
       {
@@ -34283,6 +34413,15 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "gumi"
+        ]
+      },
+      {
+        "id": "rec_642_t3",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "luka",
+          "toya"
         ]
       }
     ],
@@ -36964,7 +37103,7 @@ export const ALL_RECORDS: RecordItem[] = [
     "vocalVersions": {
       "sekai": true,
       "virtualSinger": true,
-      "connectLive": false,
+      "connectLive": true,
       "anotherVocal": false,
       "movie": false,
       "inst": false
@@ -36975,7 +37114,10 @@ export const ALL_RECORDS: RecordItem[] = [
       "emu",
       "nene",
       "rui",
-      "miku"
+      "miku",
+      "kaito",
+      "toya",
+      "mafuyu"
     ],
     "vocalTracks": [
       {
@@ -36996,6 +37138,18 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      },
+      {
+        "id": "rec_701_t3",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "luka",
+          "kaito",
+          "toya",
+          "nene",
+          "mafuyu"
         ]
       }
     ],
@@ -38855,6 +39009,6 @@ export const ALL_RECORDS: RecordItem[] = [
         ]
       }
     ],
-    "originalType": "anniv_hard"
+    "originalType": "cover"
   }
 ];

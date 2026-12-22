@@ -1,91 +1,91 @@
 {
   "深海少女": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["shizuku", "kanade"]
     }
   ],
   "ルーマー": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["honami", "toya"]
     }
   ],
   "カンタレラ": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["luka", "kaito"]
     }
   ],
   "1925": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["ichika", "nene", "mafuyu"]
     }
   ],
   "サイハテ": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["toya", "kanade", "mafuyu", "kaito"]
     }
   ],
   "Hello, Worker": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1)ver.",
       "type": "connect_live",
       "singers": ["ichika", "honami", "shizuku", "nene", "luka"]
     }
   ],
   "少女レイ": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["ichika", "shizuku"]
     }
   ],
   "About me": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["luka", "toya"]
     }
   ],
   "サンドリヨン 10th Anniversary": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["kaito", "nene"]
     }
   ],
   "心做し": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["honami", "kanade", "mafuyu"]
     }
   ],
   "空想フォレスト": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["luka", "kaito", "toya", "nene", "mafuyu"]
     }
   ],
   "Henceforth": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY2)ver.",
       "type": "connect_live",
       "singers": ["ichika", "honami", "shizuku", "kanade"]
     }
   ],
   "Worlders": [
     {
-      "name": "コネクトライブver.",
+      "name": "コネクトライブ(DAY1/DAY2)ver.",
       "type": "connect_live",
       "singers": ["ichika", "honami", "shizuku", "toya", "nene", "kanade", "mafuyu", "luka", "kaito"]
     }

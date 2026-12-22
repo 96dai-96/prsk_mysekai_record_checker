@@ -8817,7 +8817,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_150_t2",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "kaito",
@@ -8889,7 +8889,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_151_t5",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "ichika",
@@ -14708,7 +14708,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_254_t2",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "luka",
@@ -15518,7 +15518,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_271_t5",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "ichika",
@@ -15725,7 +15725,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_274_t4",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "ichika",
@@ -16797,7 +16797,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_296_t6",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "shizuku",
@@ -19150,7 +19150,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_341_t5",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "honami",
@@ -27265,7 +27265,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_499_t3",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "toya",
@@ -27353,7 +27353,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_500_t6",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "ichika",
@@ -27806,7 +27806,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_508_t3",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1/DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "ichika",
@@ -28421,7 +28421,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_518_t4",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY1)ver.",
         "type": "connect_live",
         "singers": [
           "honami",
@@ -34417,7 +34417,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_642_t3",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "luka",
@@ -37142,7 +37142,7 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_701_t3",
-        "name": "コネクトライブver.",
+        "name": "コネクトライブ(DAY2)ver.",
         "type": "connect_live",
         "singers": [
           "luka",

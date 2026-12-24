@@ -164,6 +164,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "luka",
       "meiko",
       "kaito",
+      "バーチャル・シンガー",
       "kanade",
       "mafuyu",
       "ena",
@@ -188,16 +189,11 @@ export const ALL_RECORDS: RecordItem[] = [
         "name": "コネクトライブver.",
         "type": "connect_live",
         "singers": [
+          "バーチャル・シンガー",
           "kanade",
           "mafuyu",
           "ena",
-          "mizuki",
-          "miku",
-          "rin",
-          "len",
-          "luka",
-          "meiko",
-          "kaito"
+          "mizuki"
         ]
       }
     ],
@@ -6966,6 +6962,10 @@ export const ALL_RECORDS: RecordItem[] = [
       "luka",
       "meiko",
       "kaito",
+      "バーチャル・シンガー",
+      "mafuyu",
+      "ena",
+      "mizuki",
       "saki",
       "honami",
       "shiho",
@@ -6977,10 +6977,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "toya",
       "emu",
       "nene",
-      "rui",
-      "mafuyu",
-      "ena",
-      "mizuki"
+      "rui"
     ],
     "vocalTracks": [
       {
@@ -7059,6 +7056,18 @@ export const ALL_RECORDS: RecordItem[] = [
       },
       {
         "id": "rec_119_t9",
+        "name": "コネクトライブver.",
+        "type": "connect_live",
+        "singers": [
+          "バーチャル・シンガー",
+          "kanade",
+          "mafuyu",
+          "ena",
+          "mizuki"
+        ]
+      },
+      {
+        "id": "rec_119_t10",
         "name": "「劇場版プロジェクトセカイ」ver.",
         "type": "movie",
         "singers": [
@@ -7082,23 +7091,6 @@ export const ALL_RECORDS: RecordItem[] = [
           "mafuyu",
           "ena",
           "mizuki"
-        ]
-      },
-      {
-        "id": "rec_119_t10",
-        "name": "コネクトライブver.",
-        "type": "connect_live",
-        "singers": [
-          "kanade",
-          "mafuyu",
-          "ena",
-          "mizuki",
-          "miku",
-          "rin",
-          "len",
-          "luka",
-          "meiko",
-          "kaito"
         ]
       }
     ],

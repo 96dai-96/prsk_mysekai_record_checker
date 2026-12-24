@@ -154,24 +154,14 @@
         "rawType": "コネクトライブver.",
         "type": "connect_live",
         "rawSingers": [
+          "バーチャル・シンガー",
           "25時",
-          "ナイトコードで。",
-          "初音ミク",
-          "鏡音リン",
-          "鏡音レン",
-          "巡音ルカ",
-          "MEIKO",
-          "KAITO"
+          "ナイトコードで。"
         ],
         "singers": [
+          "バーチャル・シンガー",
           "25時",
-          "ナイトコードで。",
-          "miku",
-          "rin",
-          "len",
-          "luka",
-          "meiko",
-          "kaito"
+          "ナイトコードで。"
         ]
       }
     ],
@@ -7029,6 +7019,20 @@
         ]
       },
       {
+        "rawType": "コネクトライブver.",
+        "type": "connect_live",
+        "rawSingers": [
+          "バーチャル・シンガー",
+          "25時",
+          "ナイトコードで。"
+        ],
+        "singers": [
+          "バーチャル・シンガー",
+          "25時",
+          "ナイトコードで。"
+        ]
+      },
+      {
         "rawType": "「劇場版プロジェクトセカイ」ver.",
         "type": "sekai",
         "rawSingers": [
@@ -7036,30 +7040,6 @@
         ],
         "singers": [
           "ALL ORIGINAL ユニット"
-        ]
-      },
-      {
-        "rawType": "コネクトライブver.",
-        "type": "connect_live",
-        "rawSingers": [
-          "25時",
-          "ナイトコードで。",
-          "初音ミク",
-          "鏡音リン",
-          "鏡音レン",
-          "巡音ルカ",
-          "MEIKO",
-          "KAITO"
-        ],
-        "singers": [
-          "25時",
-          "ナイトコードで。",
-          "miku",
-          "rin",
-          "len",
-          "luka",
-          "meiko",
-          "kaito"
         ]
       }
     ],

@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全742曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全743曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -39010,5 +39010,39 @@ export const ALL_RECORDS: RecordItem[] = [
       }
     ],
     "originalType": "anniv_hard"
+  },
+  {
+    "id": "rec_743",
+    "title": "まるで二重振り子のセカイ！",
+    "reading": "まるでにじゅうふりこのせかい",
+    "unit": "virtual_singer",
+    "releaseDate": "2026-12-26",
+    "defaultOrder": 743,
+    "defaultSort": 10274,
+    "jacketUrl": "/assets/jackets/fca4e4b967400cad.jpg",
+    "jacketUrlVs": "/assets/jackets/fca4e4b967400cad.jpg",
+    "jacketUrlSekai": "/assets/jackets/fca4e4b967400cad.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_743_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
   }
 ];

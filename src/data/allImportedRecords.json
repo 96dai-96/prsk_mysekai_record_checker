@@ -37356,5 +37356,35 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%AD%E3%83%A9%E3%83%BC%EF%BC%88REMIX%EF%BC%89&src=%E3%82%AD%E3%83%A9%E3%83%BC%EF%BC%88REMIX%EF%BC%89.jpg"
+  },
+  {
+    "no": 743,
+    "defaultSort": 10274,
+    "category": "公",
+    "title": "まるで二重振り子のセカイ！",
+    "unitRaw": "0_VS",
+    "unitId": "virtual_singer",
+    "unitName": "バーチャル・シンガー",
+    "releaseDate": "2026/12/26",
+    "detailUrl": "https://pjsekai.com/?743f0f97ff",
+    "vocalTracks": [
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%81%BE%E3%82%8B%E3%81%A7%E4%BA%8C%E9%87%8D%E6%8C%AF%E3%82%8A%E5%AD%90%E3%81%AE%E3%82%BB%E3%82%AB%E3%82%A4%EF%BC%81&src=%E3%81%BE%E3%82%8B%E3%81%A7%E4%BA%8C%E9%87%8D%E6%8C%AF%E3%82%8A%E5%AD%90%E3%81%AE%E3%82%BB%E3%82%AB%E3%82%A4%EF%BC%81.jpg"
   }
 ]

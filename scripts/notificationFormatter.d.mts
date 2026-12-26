@@ -38,6 +38,7 @@ export interface UpdateNotificationInput {
   removedSongs: Array<Record<string, unknown>>;
   otherUpdates: string[];
   tentativeTagAlerts?: TentativeTagAlert[];
+  updateBlocked?: boolean;
   charNameMap: Map<string, string>;
   formatSingers: (singers?: string[]) => string;
 }
@@ -71,4 +72,7 @@ export function buildTentativeTagAlertEmbed(
 export function buildUpdateNotifications(input: UpdateNotificationInput): {
   summaryMd: string;
   discordPayload: DiscordWebhookPayload;
+  hasAlerts: boolean;
+  unknownSingerAlerts: UnknownSingerAlert[];
+  tentativeTagAlerts: TentativeTagAlert[];
 };

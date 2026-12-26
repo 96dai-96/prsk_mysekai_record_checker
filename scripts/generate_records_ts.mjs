@@ -8,56 +8,10 @@ import {
   generateReadingFromTitle,
 } from './readingGenerator.mjs';
 import { mergeManualTracks } from './manualTracksMerger.mjs';
+import { normalizeTrackSingers } from './singerNormalizer.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// ユニット全メンバーID展開マップ
-const UNIT_MEMBERS = {
-  'leo_need': ['ichika', 'saki', 'honami', 'shiho'],
-  'Leo/need': ['ichika', 'saki', 'honami', 'shiho'],
-  'more_more_jump': ['minori', 'haruka', 'airi', 'shizuku'],
-  'MORE MORE JUMP！': ['minori', 'haruka', 'airi', 'shizuku'],
-  'MORE MORE JUMP!': ['minori', 'haruka', 'airi', 'shizuku'],
-  'vivid_bad_squad': ['kohane', 'an', 'akito', 'toya'],
-  'Vivid BAD SQUAD': ['kohane', 'an', 'akito', 'toya'],
-  'wonderlands_showtime': ['tsukasa', 'emu', 'nene', 'rui'],
-  'ワンダーランズ×ショウタイム': ['tsukasa', 'emu', 'nene', 'rui'],
-  'nightcord_at_25': ['kanade', 'mafuyu', 'ena', 'mizuki'],
-  '25時、ナイトコードで。': ['kanade', 'mafuyu', 'ena', 'mizuki'],
-};
-
-// オリジナルキャラクター20人
-const ORIGINAL_20_CHARACTERS = [
-  'ichika', 'saki', 'honami', 'shiho',
-  'minori', 'haruka', 'airi', 'shizuku',
-  'kohane', 'an', 'akito', 'toya',
-  'tsukasa', 'emu', 'nene', 'rui',
-  'kanade', 'mafuyu', 'ena', 'mizuki',
-];
-
-// バーチャル・シンガー6人
-const VIRTUAL_SINGERS = ['miku', 'rin', 'len', 'luka', 'meiko', 'kaito'];
-
-// 26人全員（VIRTUAL SINGERを先頭に配置）
-const ALL_26_CHARACTERS = [...VIRTUAL_SINGERS, ...ORIGINAL_20_CHARACTERS];
-
-// コラボ・特殊シンガーの正規化マップ
-const SINGER_REPLACEMENTS = {
-  'ネネロボ': ['nenerobo'],
-  'ミクダヨー': ['mikudayo'],
-  'ALKALOID': ['alkaloid'],
-  'Crazy:B': ['crazy_b'],
-  'DI:Verse (東雲 彰人': ['akito'],
-  '漣 ジュン': ['jun'],
-  '瀬名 泉': ['izumi'],
-  '守沢 千秋': ['chiaki'],
-  '逆先 夏目)': ['natsume'],
-  '逆先 夏目': ['natsume'],
-  'ALL ORIGINAL ユニット': ORIGINAL_20_CHARACTERS,
-  'ALLユニット': ALL_26_CHARACTERS,
-  '「All Music MIKUdemy」一同': ALL_26_CHARACTERS,
-};
 
 // ユニット名マッピング
 const WIKI_UNIT_MAP = {
@@ -319,34 +273,14 @@ async function main() {
         type = 'movie';
       }
 
-      // シンガーIDの正規化
-      const rawSingers = [];
-      const origSingers = t.singers || [];
-      for (let i = 0; i < origSingers.length; i++) {
-        if (origSingers[i] === '25時' && origSingers[i + 1] === 'ナイトコードで。') {
-          rawSingers.push('25時、ナイトコードで。');
-          i++;
-        } else {
-          rawSingers.push(origSingers[i]);
-        }
-      }
-
-      const normalizedSingers = [];
-      rawSingers.forEach((s) => {
-        if (UNIT_MEMBERS[s]) {
-          normalizedSingers.push(...UNIT_MEMBERS[s]);
-        } else if (SINGER_REPLACEMENTS[s]) {
-          normalizedSingers.push(...SINGER_REPLACEMENTS[s]);
-        } else {
-          normalizedSingers.push(s);
-        }
-      });
+      // シンガーIDの正規化（ユニット展開・特殊シンガー置換）
+      const normalizedSingers = normalizeTrackSingers(t.singers || []);
 
       return {
         id: `rec_${item.no}_t${idx + 1}`,
         name,
         type,
-        singers: Array.from(new Set(normalizedSingers)),
+        singers: normalizedSingers,
       };
     });
 

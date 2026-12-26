@@ -342,9 +342,10 @@ export function buildTentativeTagAlertEmbed(tentativeTagAlerts) {
  * @param {Array<Record<string, any>>} params.removedSongs
  * @param {string[]} params.otherUpdates
  * @param {Array<{ title: string, guessedType: string, reason: string, tags?: string[] }>} [params.tentativeTagAlerts]
+ * @param {boolean} [params.updateBlocked]
  * @param {Map<string, string>} params.charNameMap
  * @param {(singers?: string[]) => string} params.formatSingers
- * @returns {{ summaryMd: string, discordPayload: { content: string, embeds?: Array<Record<string, any>> } }}
+ * @returns {{ summaryMd: string, discordPayload: { content: string, embeds?: Array<Record<string, any>> }, hasAlerts: boolean, unknownSingerAlerts: Array<{ title: string, trackName: string, unknownSingers: string[] }>, tentativeTagAlerts: Array<{ title: string, guessedType: string, reason: string, tags?: string[] }> }}
  */
 export function buildUpdateNotifications({
   jstDateDash,
@@ -354,21 +355,30 @@ export function buildUpdateNotifications({
   removedSongs,
   otherUpdates,
   tentativeTagAlerts = [],
+  updateBlocked = false,
   charNameMap,
   formatSingers,
 }) {
-  const headerLines = [
-    `## 🎵 データ自動更新レポート (${jstDateDash} JST)`,
-    '',
-    `プロセカWikiの最新データを取り込み、本番用データ（\`allRecords.ts\`）を更新しました。（現在総数: **${totalCount}曲**）`,
-    '',
-  ];
+  const headerLines = updateBlocked
+    ? [
+        `## 🚨 データ自動更新アラート（サイト更新を保留しました / ${jstDateDash} JST）`,
+        '',
+        `プロセカWikiの更新を検知しましたが、要確認のアラートが発生したため **本番サイト（\`main\` ブランチ）への自動更新は実行していません**。内容を確認・修正のうえ対応してください。（取得時総数: **${totalCount}曲**）`,
+        '',
+      ]
+    : [
+        `## 🎵 データ自動更新レポート (${jstDateDash} JST)`,
+        '',
+        `プロセカWikiの最新データを取り込み、本番用データ（\`allRecords.ts\`）を更新しました。（現在総数: **${totalCount}曲**）`,
+        '',
+      ];
 
   // GitHub Issue 用 Markdown（全情報を含む）
   const mdLines = [...headerLines];
 
   // 未知の歌唱者チェック
   const unknownSingerAlerts = findUnknownSingers({ addedSongs, addedVocals, charNameMap });
+  const hasAlerts = unknownSingerAlerts.length > 0 || tentativeTagAlerts.length > 0;
   if (unknownSingerAlerts.length > 0) {
     mdLines.push(`### 🚨 【アラート】リストにない未知の歌唱者を検知しました (${unknownSingerAlerts.length}件)`);
     mdLines.push('');
@@ -520,5 +530,11 @@ export function buildUpdateNotifications({
   const discordPayload =
     embeds.length > 0 ? { content: discordContent, embeds } : { content: discordContent };
 
-  return { summaryMd, discordPayload };
+  return {
+    summaryMd,
+    discordPayload,
+    hasAlerts,
+    unknownSingerAlerts,
+    tentativeTagAlerts,
+  };
 }

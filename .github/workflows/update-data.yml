@@ -34,13 +34,13 @@ jobs:
         run: node scripts/auto_update_pipeline.mjs --refresh
 
       - name: テストとビルドの検証
-        if: steps.update.outputs.has_changes == 'true'
+        if: steps.update.outputs.has_changes == 'true' && steps.update.outputs.has_alerts != 'true'
         run: |
           npm test -- --run
           npm run build
 
       - name: 変更を main ブランチへ自動コミット＆プッシュ
-        if: steps.update.outputs.has_changes == 'true'
+        if: steps.update.outputs.has_changes == 'true' && steps.update.outputs.has_alerts != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -58,8 +58,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [ "${{ steps.update.outputs.has_alerts }}" = "true" ]; then
+            ISSUE_TITLE="[要確認アラート] ${{ steps.update.outputs.jst_date }} 楽曲データの自動更新を保留しました"
+          else
+            ISSUE_TITLE="[データ自動更新] ${{ steps.update.outputs.jst_date }} 楽曲データを更新しました"
+          fi
           gh issue create \
-            --title "[データ自動更新] ${{ steps.update.outputs.jst_date }} 楽曲データを更新しました" \
+            --title "$ISSUE_TITLE" \
             --body-file scripts/.update_summary.md
 
       - name: Discord Webhook で更新通知（任意設定時のみ）

@@ -3,17 +3,29 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { fork } from 'child_process';
 import { buildNextDataSnapshots } from './snapshotUpdater.mjs';
-import { buildUpdateNotifications } from './notificationFormatter.mjs';
+import { buildUpdateNotifications, findUnknownSingers } from './notificationFormatter.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const ALL_RECORDS_PATH = path.join(__dirname, '..', 'src', 'data', 'allRecords.ts');
+const IMPORTED_RECORDS_PATH = path.join(__dirname, '..', 'src', 'data', 'allImportedRecords.json');
+const CSV_PATH = path.join(__dirname, '..', 'records_spreadsheet.csv');
+const TSV_PATH = path.join(__dirname, '..', 'records_spreadsheet.tsv');
+const JACKET_MAP_PATH = path.join(__dirname, 'jacket_url_map.json');
 const CHANGELOG_PATH = path.join(__dirname, '..', 'src', 'data', 'dataChangelog.json');
 const SNAPSHOTS_PATH = path.join(__dirname, '..', 'src', 'data', 'dataSnapshots.json');
 const SUMMARY_MD_PATH = path.join(__dirname, '.update_summary.md');
 const DISCORD_PAYLOAD_PATH = path.join(__dirname, '.discord_summary.json');
 const GITHUB_OUTPUT_PATH = process.env.GITHUB_OUTPUT;
+
+const ROLLBACK_TARGET_PATHS = [
+  ALL_RECORDS_PATH,
+  IMPORTED_RECORDS_PATH,
+  CSV_PATH,
+  TSV_PATH,
+  JACKET_MAP_PATH,
+];
 
 /**
  * src/types/record.ts からキャラクターIDと表示名のマップを読み込む
@@ -99,11 +111,30 @@ function validateRecords(oldRecords, newRecords) {
   }
 }
 
+/**
+ * 更新対象ファイルのバックアップを作成・復元する
+ */
+function captureRollbackBackups() {
+  const backups = new Map();
+  for (const filePath of ROLLBACK_TARGET_PATHS) {
+    if (fs.existsSync(filePath)) {
+      backups.set(filePath, fs.readFileSync(filePath, 'utf8'));
+    }
+  }
+  return backups;
+}
+
+function restoreRollbackBackups(backups) {
+  for (const [filePath, content] of backups.entries()) {
+    fs.writeFileSync(filePath, content, 'utf8');
+  }
+}
+
 async function main() {
   console.log('=== 自動データ更新パイプライン開始 ===');
 
   // 1. 更新前スナップショット取得
-  const oldContent = fs.existsSync(ALL_RECORDS_PATH) ? fs.readFileSync(ALL_RECORDS_PATH, 'utf8') : '';
+  const rollbackBackups = captureRollbackBackups();
   const oldRecords = parseAllRecords(ALL_RECORDS_PATH);
   const oldMap = new Map(oldRecords.map((r) => [r.title, r]));
   console.log(`更新前の楽曲数: ${oldRecords.length}件`);
@@ -114,8 +145,8 @@ async function main() {
     await runScript('update_all_data.mjs', isRefresh ? ['--refresh'] : []);
     await runScript('sync_jackets.mjs');
   } catch (err) {
-    // 失敗時は allRecords.ts を元に戻す
-    if (oldContent) fs.writeFileSync(ALL_RECORDS_PATH, oldContent, 'utf8');
+    // 失敗時は更新前データへロールバックする
+    restoreRollbackBackups(rollbackBackups);
     throw err;
   }
 
@@ -126,7 +157,7 @@ async function main() {
     validateRecords(oldRecords, newRecords);
   } catch (err) {
     // バリデーション失敗時は元のファイルに戻して終了
-    if (oldContent) fs.writeFileSync(ALL_RECORDS_PATH, oldContent, 'utf8');
+    restoreRollbackBackups(rollbackBackups);
     throw err;
   }
 
@@ -177,6 +208,7 @@ async function main() {
   if (!hasAnyDiff) {
     console.log('✔ データの変更はありませんでした。');
     setGithubOutput('has_changes', 'false');
+    setGithubOutput('has_alerts', 'false');
     return;
   }
 
@@ -184,13 +216,63 @@ async function main() {
     `変更を検知しました: 新規楽曲 ${addedSongs.length}件, 歌唱ver追加 ${addedVocals.length}件, 削除 ${removedSongs.length}件, その他修正 ${otherUpdates.length}件`
   );
 
-  // 5. 更新履歴 (src/data/dataChangelog.json) への自動追記
+  // 4.5. アラート検知（未知の歌唱者 / 書き下ろし種別の仮推定）
   const charNameMap = loadCharacterNameMap();
   const formatSingers = (singers = []) =>
     singers.map((id) => charNameMap.get(id) || id).join('・');
 
   const jstDateDot = getJstDateString('.');
   const jstDateDash = getJstDateString('-');
+
+  let tentativeTagAlerts = [];
+  const warningsPath = path.join(__dirname, '.tag_classification_warnings.json');
+  if (fs.existsSync(warningsPath)) {
+    try {
+      const allWarnings = JSON.parse(fs.readFileSync(warningsPath, 'utf8'));
+      const addedTitleSet = new Set(addedSongs.map((s) => s.title));
+      tentativeTagAlerts = allWarnings.filter((w) => addedTitleSet.has(w.title));
+    } catch {
+      // ignore
+    }
+  }
+
+  const unknownSingerAlerts = findUnknownSingers({ addedSongs, addedVocals, charNameMap });
+  const hasAlerts = unknownSingerAlerts.length > 0 || tentativeTagAlerts.length > 0;
+
+  if (hasAlerts) {
+    console.warn(
+      `🚨 アラートを検知したためサイト更新を保留します（未知歌唱者: ${unknownSingerAlerts.length}件, 仮推定タグ: ${tentativeTagAlerts.length}件）`
+    );
+
+    const { summaryMd, discordPayload } = buildUpdateNotifications({
+      jstDateDash,
+      totalCount: newRecords.length,
+      addedSongs,
+      addedVocals,
+      removedSongs,
+      otherUpdates,
+      tentativeTagAlerts,
+      updateBlocked: true,
+      charNameMap,
+      formatSingers,
+    });
+
+    fs.writeFileSync(SUMMARY_MD_PATH, summaryMd, 'utf8');
+    fs.writeFileSync(DISCORD_PAYLOAD_PATH, JSON.stringify(discordPayload), 'utf8');
+
+    // 本番データファイルを更新前の状態へ戻し、誤反映を防止する
+    restoreRollbackBackups(rollbackBackups);
+
+    setGithubOutput('has_changes', 'true');
+    setGithubOutput('has_alerts', 'true');
+    setGithubOutput('jst_date', jstDateDash);
+    setGithubOutput('added_count', String(addedSongs.length));
+    setGithubOutput('vocal_count', String(addedVocals.length));
+    console.log('=== 自動データ更新パイプライン完了（アラート検知により更新保留） ===');
+    return;
+  }
+
+  // 5. 更新履歴 (src/data/dataChangelog.json) への自動追記
   const changelogItems = [];
 
   // 5-1. 新曲追加フォーマット
@@ -312,18 +394,6 @@ async function main() {
   }
 
   // 6. 開発者通知用サマリー（GitHub Issue / Discord Webhook）の生成
-  let tentativeTagAlerts = [];
-  const warningsPath = path.join(__dirname, '.tag_classification_warnings.json');
-  if (fs.existsSync(warningsPath)) {
-    try {
-      const allWarnings = JSON.parse(fs.readFileSync(warningsPath, 'utf8'));
-      const addedTitleSet = new Set(addedSongs.map((s) => s.title));
-      tentativeTagAlerts = allWarnings.filter((w) => addedTitleSet.has(w.title));
-    } catch {
-      // ignore
-    }
-  }
-
   const { summaryMd, discordPayload } = buildUpdateNotifications({
     jstDateDash,
     totalCount: newRecords.length,
@@ -332,6 +402,7 @@ async function main() {
     removedSongs,
     otherUpdates,
     tentativeTagAlerts,
+    updateBlocked: false,
     charNameMap,
     formatSingers,
   });
@@ -340,6 +411,7 @@ async function main() {
   fs.writeFileSync(DISCORD_PAYLOAD_PATH, JSON.stringify(discordPayload), 'utf8');
 
   setGithubOutput('has_changes', 'true');
+  setGithubOutput('has_alerts', 'false');
   setGithubOutput('jst_date', jstDateDash);
   setGithubOutput('added_count', String(addedSongs.length));
   setGithubOutput('vocal_count', String(addedVocals.length));

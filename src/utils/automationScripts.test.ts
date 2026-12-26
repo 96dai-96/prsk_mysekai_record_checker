@@ -12,6 +12,7 @@ import {
   buildUpdateNotifications,
 } from '../../scripts/notificationFormatter.mjs';
 import { mergeManualTracks } from '../../scripts/manualTracksMerger.mjs';
+import { normalizeTrackSingers } from '../../scripts/singerNormalizer.mjs';
 
 describe('tagClassifier (Wikiタグによる書き下ろし種別・バナー判定)', () => {
   it('HTMLの div.tag から重複なくタグを抽出できる', () => {
@@ -174,7 +175,7 @@ describe('notificationFormatter (未知歌唱者・仮推定タグWebhookアラ�
       },
     ]);
 
-    const { summaryMd, discordPayload } = buildUpdateNotifications({
+    const { summaryMd, discordPayload, hasAlerts } = buildUpdateNotifications({
       jstDateDash: '2026-12-10',
       totalCount: 739,
       addedSongs,
@@ -182,12 +183,17 @@ describe('notificationFormatter (未知歌唱者・仮推定タグWebhookアラ�
       removedSongs: [],
       otherUpdates: [],
       tentativeTagAlerts,
+      updateBlocked: true,
       charNameMap,
       formatSingers,
     });
 
+    expect(hasAlerts).toBe(true);
+    expect(summaryMd).toContain('サイト更新を保留しました');
+    expect(summaryMd).toContain('本番サイト（`main` ブランチ）への自動更新は実行していません');
     expect(summaryMd).toContain('【アラート】リストにない未知の歌唱者を検知しました');
     expect(summaryMd).toContain('【アラート】書き下ろし種別を仮推定した楽曲があります');
+    expect(discordPayload.content).toContain('サイト更新を保留しました');
     expect(discordPayload.content).toContain('【アラート】リストにない未知の歌唱者を検知');
     expect(discordPayload.content).toContain('【アラート】書き下ろし種別を仮推定');
     expect(discordPayload.embeds?.[0]?.color).toBe(0xef4444);
@@ -203,7 +209,7 @@ describe('notificationFormatter (未知歌唱者・仮推定タグWebhookアラ�
       },
     ];
 
-    const { summaryMd, discordPayload } = buildUpdateNotifications({
+    const { summaryMd, discordPayload, hasAlerts } = buildUpdateNotifications({
       jstDateDash: '2026-12-10',
       totalCount: 739,
       addedSongs: [],
@@ -215,7 +221,9 @@ describe('notificationFormatter (未知歌唱者・仮推定タグWebhookアラ�
       formatSingers,
     });
 
+    expect(hasAlerts).toBe(false);
     expect(summaryMd).not.toContain('【アラート】');
+    expect(summaryMd).not.toContain('サイト更新を保留しました');
     expect(discordPayload.content).not.toContain('【アラート】');
     expect(discordPayload.embeds).toBeUndefined();
   });
@@ -327,5 +335,54 @@ describe('manualTracksMerger (手動トラック保持・Wiki反映時上書き�
     expect(res.mismatches).toHaveLength(1);
     expect(res.tracks).toHaveLength(1);
     expect(res.tracks[0].singers).toEqual(['shizuku', 'kanade', 'miku']);
+  });
+});
+
+describe('singerNormalizer (バーチャル・シンガー等のユニット名展開)', () => {
+  it('バーチャル・シンガーと25時、ナイトコードで。の表記を10人のキャラクターIDへ正規化できる', () => {
+    expect(
+      normalizeTrackSingers(['バーチャル・シンガー', '25時', 'ナイトコードで。'])
+    ).toEqual([
+      'miku',
+      'rin',
+      'len',
+      'luka',
+      'meiko',
+      'kaito',
+      'kanade',
+      'mafuyu',
+      'ena',
+      'mizuki',
+    ]);
+  });
+
+  it('VIRTUAL SINGER / VirtualSinger / virtual_singer も重複なく6人へ展開する', () => {
+    expect(
+      normalizeTrackSingers(['VIRTUAL SINGER', 'VirtualSinger', 'virtual_singer', 'miku'])
+    ).toEqual(['miku', 'rin', 'len', 'luka', 'meiko', 'kaito']);
+  });
+
+  it('ALL_RECORDS の Blessing と 群青讃歌 のコネクトライブver.が正しく10人展開されている', () => {
+    const expectedConnectLiveSingers = [
+      'miku',
+      'rin',
+      'len',
+      'luka',
+      'meiko',
+      'kaito',
+      'kanade',
+      'mafuyu',
+      'ena',
+      'mizuki',
+    ];
+
+    for (const title of ['Blessing', '群青讃歌']) {
+      const record = ALL_RECORDS.find((r) => r.title === title);
+      expect(record).toBeDefined();
+      expect(record?.characters).not.toContain('バーチャル・シンガー');
+
+      const connectLiveTrack = record?.vocalTracks?.find((t) => t.type === 'connect_live');
+      expect(connectLiveTrack?.singers).toEqual(expectedConnectLiveSingers);
+    }
   });
 });

@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全743曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全744曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -39040,6 +39040,40 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_744",
+    "title": "BOSS",
+    "reading": "BOSS",
+    "unit": "virtual_singer",
+    "releaseDate": "2026-12-29",
+    "defaultOrder": 744,
+    "defaultSort": 10275,
+    "jacketUrl": "/assets/jackets/ea49ebf6d10663e6.jpg",
+    "jacketUrlVs": "/assets/jackets/ea49ebf6d10663e6.jpg",
+    "jacketUrlSekai": "/assets/jackets/ea49ebf6d10663e6.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "kaito"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_744_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "kaito"
         ]
       }
     ],

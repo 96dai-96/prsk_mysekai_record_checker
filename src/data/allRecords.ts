@@ -34279,7 +34279,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -34311,6 +34311,14 @@ export const ALL_RECORDS: RecordItem[] = [
         "singers": [
           "rin",
           "zundamon"
+        ]
+      },
+      {
+        "id": "rec_640_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "emu"
         ]
       }
     ],
@@ -37221,7 +37229,7 @@ export const ALL_RECORDS: RecordItem[] = [
       "sekai": true,
       "virtualSinger": true,
       "connectLive": false,
-      "anotherVocal": false,
+      "anotherVocal": true,
       "movie": false,
       "inst": false
     },
@@ -37252,6 +37260,22 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      },
+      {
+        "id": "rec_703_t3",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "haruka"
+        ]
+      },
+      {
+        "id": "rec_703_t4",
+        "name": "アナザーボーカルver.",
+        "type": "another_vocal",
+        "singers": [
+          "kaito"
         ]
       }
     ],

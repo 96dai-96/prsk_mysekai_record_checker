@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全744曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全745曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -39098,6 +39098,56 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "kaito"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_745",
+    "title": "メンタルチェンソー",
+    "reading": "めんたるちぇんそー",
+    "unit": "leo_need",
+    "releaseDate": "2026-12-30",
+    "defaultOrder": 745,
+    "defaultSort": 11051,
+    "jacketUrl": "/assets/jackets/f1068cf0e144b814.jpg",
+    "jacketUrlVs": "/assets/jackets/f1068cf0e144b814.jpg",
+    "jacketUrlSekai": "/assets/jackets/f1068cf0e144b814.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "miku",
+      "ichika",
+      "saki",
+      "honami",
+      "shiho"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_745_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "miku",
+          "ichika",
+          "saki",
+          "honami",
+          "shiho"
+        ]
+      },
+      {
+        "id": "rec_745_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
         ]
       }
     ],

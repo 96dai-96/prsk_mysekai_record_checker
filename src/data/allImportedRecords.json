@@ -37446,5 +37446,53 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=BOSS&src=BOSS.jpg"
+  },
+  {
+    "no": 745,
+    "defaultSort": 11051,
+    "category": "既",
+    "title": "メンタルチェンソー",
+    "unitRaw": "1_L/n",
+    "unitId": "leo_need",
+    "unitName": "Leo/need",
+    "releaseDate": "2026/12/30",
+    "detailUrl": "https://pjsekai.com/?10469e5bfe",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "初音ミク",
+          "星乃一歌",
+          "天馬咲希",
+          "望月穂波",
+          "日野森志歩"
+        ],
+        "singers": [
+          "miku",
+          "ichika",
+          "saki",
+          "honami",
+          "shiho"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%A1%E3%83%B3%E3%82%BF%E3%83%AB%E3%83%81%E3%82%A7%E3%83%B3%E3%82%BD%E3%83%BC&src=%E3%83%A1%E3%83%B3%E3%82%BF%E3%83%AB%E3%83%81%E3%82%A7%E3%83%B3%E3%82%BD%E3%83%BC.jpg"
   }
 ]

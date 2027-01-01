@@ -37494,5 +37494,83 @@
       "anotherVocal": false
     },
     "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%83%A1%E3%83%B3%E3%82%BF%E3%83%AB%E3%83%81%E3%82%A7%E3%83%B3%E3%82%BD%E3%83%BC&src=%E3%83%A1%E3%83%B3%E3%82%BF%E3%83%AB%E3%83%81%E3%82%A7%E3%83%B3%E3%82%BD%E3%83%BC.jpg"
+  },
+  {
+    "no": 746,
+    "defaultSort": 12051,
+    "category": "既",
+    "title": "クローバー♧クラブ -C♧C-",
+    "unitRaw": "2_MMJ",
+    "unitId": "more_more_jump",
+    "unitName": "MORE MORE JUMP!",
+    "releaseDate": "2026/12/31",
+    "detailUrl": "https://pjsekai.com/?8744236b15",
+    "vocalTracks": [
+      {
+        "rawType": "セカイver.",
+        "type": "sekai",
+        "rawSingers": [
+          "MEIKO",
+          "花里みのり",
+          "桐谷遥",
+          "桃井愛莉",
+          "日野森雫"
+        ],
+        "singers": [
+          "meiko",
+          "minori",
+          "haruka",
+          "airi",
+          "shizuku"
+        ]
+      },
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "初音ミク"
+        ],
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%AF%E3%83%AD%E3%83%BC%E3%83%90%E3%83%BC%E2%99%A7%E3%82%AF%E3%83%A9%E3%83%96%20-C%E2%99%A7C-&src=%E3%82%AF%E3%83%AD%E3%83%BC%E3%83%90%E3%83%BC%E2%99%A7%E3%82%AF%E3%83%A9%E3%83%96%20-C%E2%99%A7C-.jpg"
+  },
+  {
+    "no": 747,
+    "defaultSort": 10276,
+    "category": "既",
+    "title": "アイラ",
+    "unitRaw": "0_VS",
+    "unitId": "virtual_singer",
+    "unitName": "バーチャル・シンガー",
+    "releaseDate": "2027/01/01",
+    "detailUrl": "https://pjsekai.com/?d89d20da24",
+    "vocalTracks": [
+      {
+        "rawType": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "rawSingers": [
+          "GUMI"
+        ],
+        "singers": [
+          "gumi"
+        ]
+      }
+    ],
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false
+    },
+    "jacketUrl": "https://pjsekai.com/?plugin=ref&page=%E3%82%A2%E3%82%A4%E3%83%A9&src=%E3%82%A2%E3%82%A4%E3%83%A9.jpg"
   }
 ]

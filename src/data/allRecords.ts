@@ -1,4 +1,4 @@
-// 自動生成ファイル (pjsekai.com より全745曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
+// 自動生成ファイル (pjsekai.com より全747曲インポート・公式pronunciation読み仮名適用済み・シンガーID正規化済み・書き下ろし分類およびバナーキャラ付与済み)
 import type { RecordItem } from '../types/record';
 
 export const ALL_RECORDS: RecordItem[] = [
@@ -39148,6 +39148,91 @@ export const ALL_RECORDS: RecordItem[] = [
         "type": "virtual_singer",
         "singers": [
           "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_746",
+    "title": "クローバー♧クラブ -C♧C-",
+    "reading": "くろーばー♧くらぶC♧C",
+    "unit": "more_more_jump",
+    "releaseDate": "2026-12-31",
+    "defaultOrder": 746,
+    "defaultSort": 12051,
+    "jacketUrl": "/assets/jackets/44d58fdc839ac175.jpg",
+    "jacketUrlVs": "/assets/jackets/44d58fdc839ac175.jpg",
+    "jacketUrlSekai": "/assets/jackets/44d58fdc839ac175.jpg",
+    "vocalVersions": {
+      "sekai": true,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "meiko",
+      "minori",
+      "haruka",
+      "airi",
+      "shizuku",
+      "miku"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_746_t1",
+        "name": "セカイver.",
+        "type": "sekai",
+        "singers": [
+          "meiko",
+          "minori",
+          "haruka",
+          "airi",
+          "shizuku"
+        ]
+      },
+      {
+        "id": "rec_746_t2",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "miku"
+        ]
+      }
+    ],
+    "originalType": "cover"
+  },
+  {
+    "id": "rec_747",
+    "title": "アイラ",
+    "reading": "あいら",
+    "unit": "virtual_singer",
+    "releaseDate": "2027-01-01",
+    "defaultOrder": 747,
+    "defaultSort": 10276,
+    "jacketUrl": "/assets/jackets/1b564dbbe0a72165.jpg",
+    "jacketUrlVs": "/assets/jackets/1b564dbbe0a72165.jpg",
+    "jacketUrlSekai": "/assets/jackets/1b564dbbe0a72165.jpg",
+    "vocalVersions": {
+      "sekai": false,
+      "virtualSinger": true,
+      "connectLive": false,
+      "anotherVocal": false,
+      "movie": false,
+      "inst": false
+    },
+    "characters": [
+      "gumi"
+    ],
+    "vocalTracks": [
+      {
+        "id": "rec_747_t1",
+        "name": "バーチャル・シンガーver.",
+        "type": "virtual_singer",
+        "singers": [
+          "gumi"
         ]
       }
     ],

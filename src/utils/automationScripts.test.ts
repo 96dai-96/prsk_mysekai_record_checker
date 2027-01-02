@@ -386,3 +386,40 @@ describe('singerNormalizer (バーチャル・シンガー等のユニット名�
     }
   });
 });
+
+describe('楽曲データ整合性（よみがな・デフォルト順）', () => {
+  it('BOSS と クローバー♧クラブ -C♧C- のよみがなが正しく設定されている', () => {
+    const boss = ALL_RECORDS.find((r) => r.title === 'BOSS');
+    const clover = ALL_RECORDS.find((r) => r.title === 'クローバー♧クラブ -C♧C-');
+    expect(boss?.reading).toBe('ぼす');
+    expect(clover?.reading).toBe('くろーばーくらぶしーしー');
+  });
+
+  it('ALL_RECORDS の全楽曲で defaultSort が有効な5桁整数かつ重複がない', () => {
+    const validPrefixes = new Set([10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, 29, 39]);
+    const invalid: string[] = [];
+    const seen = new Map<number, string>();
+    const duplicates: string[] = [];
+
+    for (const r of ALL_RECORDS) {
+      const ds = r.defaultSort;
+      if (typeof ds !== 'number' || !Number.isInteger(ds) || ds < 10001 || ds > 39999) {
+        invalid.push(`${r.id}:${r.title}(${String(ds)})`);
+        continue;
+      }
+      const prefix = Math.floor(ds / 1000);
+      if (!validPrefixes.has(prefix)) {
+        invalid.push(`${r.id}:${r.title}(prefix=${prefix},ds=${ds})`);
+      }
+      const existing = seen.get(ds);
+      if (existing) {
+        duplicates.push(`${ds}: ${existing} / ${r.title}`);
+      } else {
+        seen.set(ds, r.title);
+      }
+    }
+
+    expect(invalid).toEqual([]);
+    expect(duplicates).toEqual([]);
+  });
+});

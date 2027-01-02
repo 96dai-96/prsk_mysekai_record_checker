@@ -91,7 +91,7 @@ function preprocessTitleForReading(title) {
 function cleanupReadingSymbols(reading) {
   return reading
     .replace(/[\s\u3000]+/g, '')
-    .replace(/[（）()「」『』【】[\]〈〉《》・･★☆♪♫♭♯！？!?.,、。:：;；~〜\-‐‑–—_/／\\|｜"'"'""`´^＋+*＊@#＄$%％&＆=＝<>＜＞]/g, '');
+    .replace(/[（）()「」『』【】[\]〈〉《》・･★☆♪♫♭♯♧♣♠♤♥♡♦♢！？!?.,、。:：;；~〜\-‐‑–—_/／\\|｜"'"'""`´^＋+*＊@#＄$%％&＆=＝<>＜＞]/g, '');
 }
 
 let cachedTokenizerPromise = null;

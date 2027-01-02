@@ -39072,7 +39072,7 @@ export const ALL_RECORDS: RecordItem[] = [
   {
     "id": "rec_744",
     "title": "BOSS",
-    "reading": "BOSS",
+    "reading": "ぼす",
     "unit": "virtual_singer",
     "releaseDate": "2026-12-29",
     "defaultOrder": 744,
@@ -39156,7 +39156,7 @@ export const ALL_RECORDS: RecordItem[] = [
   {
     "id": "rec_746",
     "title": "クローバー♧クラブ -C♧C-",
-    "reading": "くろーばー♧くらぶC♧C",
+    "reading": "くろーばーくらぶしーしー",
     "unit": "more_more_jump",
     "releaseDate": "2026-12-31",
     "defaultOrder": 746,

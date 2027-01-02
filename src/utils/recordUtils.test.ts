@@ -818,6 +818,7 @@ describe('encodeShareData / decodeShareData / parseShareData', () => {
       expect(await generateReadingFromTitle('レグルス（REMIX）')).toBe('れぐるすりみっくす');
       expect(await generateReadingFromTitle('ヒバナ -Reloaded-')).toBe('ひばなりろーでっど');
       expect(await generateReadingFromTitle('ジグソーパズル')).toBe('じぐそーぱずる');
+      expect(await generateReadingFromTitle('クローバー♧クラブ')).toBe('くろーばーくらぶ');
     });
 
     it('未変換の漢字や英字が残っているかを正しく判定する', () => {
